@@ -46,6 +46,11 @@ export class RcBall extends LitElement {
       transform-origin: 50px 50px;
       transition: stroke-dashoffset 1s linear;
     }
+    @media (prefers-reduced-motion: reduce) {
+      .ring {
+        transition: none;
+      }
+    }
     .ring.low {
       stroke: #ffb347;
     }

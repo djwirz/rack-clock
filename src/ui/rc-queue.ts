@@ -113,13 +113,13 @@ export class RcQueue extends LitElement {
   override render(): TemplateResult {
     return html`<div
       class="strip"
-      role="list"
+      role="group"
       aria-label=${this.signUp ? 'Sign-up list' : 'Next in line'}
     >
       <span class="label">${this.signUp ? 'SIGN UP' : 'NEXT'}</span>
       ${this.people.map(
         (p) =>
-          html`<span class="item" role="listitem"
+          html`<span class="item"
             ><button
               class="chip ${p.status === 'circled' ? 'circled' : ''}"
               aria-label=${p.status === 'circled' ? `${p.name}, circled` : p.name}

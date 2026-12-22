@@ -12,7 +12,7 @@ export const tokens = css`
     --green-500: #2a8a57;
     --green-300: #6fe3a0;
     --text: #e7efe9;
-    --dim: #8aa292;
+    --dim: #a3bbab;
     --font: -apple-system, 'Helvetica Neue', Arial, sans-serif;
   }
 `;
