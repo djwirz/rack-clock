@@ -12,7 +12,9 @@ A phone in landscape, laid out like a chess clock, with a winner-stays-on queue.
 
 </div>
 
-> **Status:** slice 1, the playable prototype, is built: the table, the queue, break and suit choice, finish game with Up, Circle and Left, tonight's records and a game clock, saved on the phone. It deploys to <https://djwirz.github.io/rack-clock/> when merged. Undo and a winner who leaves are in slice 2; the shot clock and the rest follow. Screenshots and GIFs of a standard game will appear here once the prototype is deployed, and a script regenerates them as the app changes ([ADR 0006](docs/adr/0006-demo-media-generated-by-script.md)). "rack-clock" is the name.
+> **Status:** the playable prototype is live at <https://djwirz.github.io/rack-clock/>: the table, the line, break and suit, finish game with Up, Circle and Left, undo, a winner who leaves, tonight's records and a game clock, all saved on the phone. The shot clock and the offline install come next. The pictures below are made by a script from the real app ([how](docs/adr/0006-demo-media-generated-by-script.md)).
+
+![A standard game: sign-up, break, play, finish game, next in line, a circled player returning, the menu](docs/media/standard-game.gif)
 
 ## What it does
 
@@ -29,6 +31,16 @@ Open the site on a phone, prop it on the rail, and play.
 | **Shot clock** | Off by default. When on, a plain ring around the active player's ball; tap your ball to start it. Optional 10-second beep. |
 
 Everything stays on the phone. No accounts, no server, nothing carries over; tonight's records are tonight's. Anyone can open the site and start their own session. 8-ball only.
+
+## A look around
+
+| | |
+|---|---|
+| ![Sign-up: the strip along the bottom is the list](docs/media/signup.png)<br>**Sign up.** Before the first game the strip is the list; the first two play. | ![Break: DW breaks, tap the player who has solids](docs/media/break.png)<br>**Break.** The winner breaks; tap the player who has solids. |
+| ![Playing: solid and striped balls, the game clock, tonight's record](docs/media/playing.png)<br>**Playing.** Solid and striped, the game clock, tonight's head-to-head. | ![Who won? with the loser back in line and winner leaves boxes](docs/media/finish-who-won.png)<br>**Finish game.** Who won, and who is staying. |
+| ![Next in line: Up, Circle or Left](docs/media/finish-next.png)<br>**Next in line.** Up plays now, Circle keeps their place, Left is off the list. | ![A circled player's dashed chip first in the line](docs/media/circled-in-line.png)<br>**Circled.** First in line, not playing; they are asked like anyone else next time. |
+| ![A win streak badge and racks tonight](docs/media/streak.png)<br>**Streak.** "Won 2 in a row", racks tonight. | ![Edit a name: save, cancel, remove](docs/media/edit-name.png)<br>**Edit.** Tap a chip to change or remove a name. |
+| ![Menu: undo last game, new session](docs/media/menu.png)<br>**Menu.** Undo the last game, or start a new session. | |
 
 ## How a game flows
 
@@ -68,9 +80,9 @@ Prototype first, then move the reusable parts into parts-bin.
 | # | Slice | |
 |---|---|---|
 | 1 | Playable prototype, deployed | done |
-| 2 | Rules complete: undo, a winner who leaves, property tests | built, in review |
-| 3 | Demo media: scripted GIFs and screenshots | next |
-| 4 | Menu and clocks: shot-clock ring, beep, keep awake | |
+| 2 | Rules complete: undo, a winner who leaves, property tests | done |
+| 3 | Demo media: scripted GIFs and screenshots | built, in review |
+| 4 | Menu and clocks: shot-clock ring, beep, keep awake | next |
 | 5 | Installable, offline, checked | |
 | 6 | Case study and polish | |
 | 7 | Factor reusable pieces out into parts-bin | |
@@ -93,5 +105,6 @@ Needs Node 22 and pnpm.
 pnpm install
 pnpm dev        # http://localhost:5173/rack-clock/
 pnpm test      # the pure core and the saved-state loader
+pnpm media     # replays a standard game and rewrites docs/media
 pnpm lint && pnpm typecheck && pnpm build
 ```
