@@ -105,10 +105,6 @@ export class RcApp extends LitElement {
       .streak.none {
         visibility: hidden;
       }
-      .empty-half {
-        min-height: 48px;
-        padding: 0 22px;
-      }
       .middle {
         display: flex;
         flex-direction: column;
@@ -248,17 +244,9 @@ export class RcApp extends LitElement {
     const id = this.state[side];
     const p = this.#player(id);
     if (p === undefined) {
-      const waiting = this.state.number > 0;
+      // Everything is added from the strip along the bottom, so an empty half only says so.
       return html`<div class="half">
-        <div class="small">${waiting ? 'Waiting for a player' : 'Add a player'}</div>
-        <button
-          class="btn primary empty-half"
-          @click=${() => {
-            this.sheet = { kind: 'name', id: null };
-          }}
-        >
-          + Add
-        </button>
+        <div class="small">${this.state.number > 0 ? 'Waiting for a player' : 'Sign up below'}</div>
       </div>`;
     }
     const pickable = this.state.phase === 'break' || this.state.phase === 'playing';
@@ -309,16 +297,20 @@ export class RcApp extends LitElement {
               </div>`
           : nothing
       }
-      <button
-        class="btn primary"
-        style="margin-top: 8px"
-        ?disabled=${!both || !(s.phase === 'break' || s.phase === 'playing')}
-        @click=${() => {
-          this.#dispatch({ type: 'finishOpen' });
-        }}
-      >
-        Finish game
-      </button>
+      ${
+        s.number > 0
+          ? html` <button
+              class="btn primary"
+              style="margin-top: 8px"
+              ?disabled=${!both || !(s.phase === 'break' || s.phase === 'playing')}
+              @click=${() => {
+                this.#dispatch({ type: 'finishOpen' });
+              }}
+            >
+              Finish game
+            </button>`
+          : nothing
+      }
     </div>`;
   }
 
@@ -476,9 +468,12 @@ export class RcApp extends LitElement {
   }
 
   override render(): TemplateResult {
-    const line = this.state.queue
-      .map((id) => this.#player(id))
-      .filter((p): p is Player => p !== undefined);
+    // Before the first game the strip is the sign-up list: the first two will play.
+    const ids =
+      this.state.number === 0
+        ? [this.state.left, this.state.right, ...this.state.queue]
+        : this.state.queue;
+    const line = ids.map((id) => this.#player(id)).filter((p): p is Player => p !== undefined);
     return html`
       <div class="table">
         ${this.#half('left')} ${this.#middle()} ${this.#half('right')}
@@ -494,6 +489,7 @@ export class RcApp extends LitElement {
       </div>
       <rc-queue
         .people=${line}
+        .signUp=${this.state.number === 0}
         @chip-tap=${(e: CustomEvent<string>) => {
           this.sheet = { kind: 'name', id: e.detail };
         }}

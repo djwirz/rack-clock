@@ -112,7 +112,13 @@ function addPlayer(state: SessionState, id: PlayerId, rawName: string, now: numb
 
 function removePlayer(state: SessionState, id: PlayerId): SessionState {
   const p = state.players.find((x) => x.id === id);
-  if (p === undefined || p.status === 'playing' || p.status === 'gone') return state;
+  if (p === undefined || p.status === 'gone') return state;
+  // Before the first game the sign-up list is the table, so someone can still be taken off it.
+  if (p.status === 'playing') {
+    if (state.number !== 0) return state;
+    const side = sideOf(state, id);
+    return side === null ? state : { ...setStatus(state, id, 'gone'), [side]: null };
+  }
   const index = state.queue.indexOf(id);
   const gone = setStatus({ ...state, queue: state.queue.filter((q) => q !== id) }, id, 'gone');
   if (state.asking === id) return askAt(gone, index);

@@ -5,12 +5,14 @@ import type { Player } from '../core/types.ts';
 
 /** The bottom strip: who is next. Fires `chip-tap` (detail: id) and `chip-add`. */
 export class RcQueue extends LitElement {
-  static override properties = { people: { attribute: false } };
+  static override properties = { people: { attribute: false }, signUp: { type: Boolean } };
   declare people: readonly Player[];
+  declare signUp: boolean;
 
   constructor() {
     super();
     this.people = [];
+    this.signUp = false;
   }
 
   static override styles = [
@@ -76,8 +78,12 @@ export class RcQueue extends LitElement {
   ];
 
   override render(): TemplateResult {
-    return html`<div class="strip" role="list" aria-label="Next in line">
-      <span class="label">NEXT</span>
+    return html`<div
+      class="strip"
+      role="list"
+      aria-label=${this.signUp ? 'Sign-up list' : 'Next in line'}
+    >
+      <span class="label">${this.signUp ? 'SIGN UP' : 'NEXT'}</span>
       ${this.people.map(
         (p) =>
           html`<button
@@ -91,7 +97,7 @@ export class RcQueue extends LitElement {
             ${p.name}
           </button>`,
       )}
-      ${this.people.length === 0 ? html`<span class="empty">Nobody waiting</span>` : ''}
+      ${this.people.length === 0 ? html`<span class="empty">${this.signUp ? 'Add the first two names; they play' : 'Nobody waiting'}</span>` : ''}
       <button
         class="add"
         aria-label="Add a name to the line"

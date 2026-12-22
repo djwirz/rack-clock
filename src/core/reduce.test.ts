@@ -253,6 +253,14 @@ describe('editing and removing', () => {
     expect(reduce(s, { type: 'removePlayer', id: 'a' }, 9000)).toBe(s);
   });
 
+  it('lets someone come off the sign-up list before the first game', () => {
+    const s = reduce(table('a'), { type: 'removePlayer', id: 'a' }, 9000);
+    expect(s.left).toBeNull();
+    expect(status(s, 'a')).toBe('gone');
+    const next = run([add('z')], s);
+    expect(next.left).toBe('z');
+  });
+
   it('moves the walk on when the person being asked is removed', () => {
     const s = run([...finish('a'), { type: 'removePlayer', id: 'c' }], table('a', 'b', 'c', 'd'));
     expect(s.asking).toBe('d');
