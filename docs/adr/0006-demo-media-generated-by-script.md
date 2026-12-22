@@ -21,4 +21,4 @@ The script is the same one the end-to-end test needs, so it is cheap, and regene
 - Generated binaries grow the repo; keep GIFs short and small, and regenerate only when the look changes. Revisit with Git LFS or release assets if they get large.
 - GIF output is not byte-identical between runs, so CI checks that the script succeeds, not that the files match; staleness is caught in review.
 - No MP4 is made; the README's GIFs and screenshots are the way to show it (decided with Dan).
-- Needs a headless browser in CI and on Dan's machine; the e2e test in slice 5 already requires one.
+- Needs a headless browser in CI and on Dan's machine; the e2e test in slice 6 already requires one.
