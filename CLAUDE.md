@@ -3,7 +3,7 @@
 A phone-on-the-rail scoreboard for 8-ball, laid out like a chess clock: one half per player, a queue strip along the bottom, tonight's racks and head-to-head, an optional shot-clock ring. A static web app; no backend; each session lives on the phone that started it. Use they/them for Dan. "rack-clock" is a working name; Dan may rename it.
 
 ## Status
-Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests) and 3 (scripted demo media, in review) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. Next is slice 4 (menu settings, shot clock, wake lock). Read `docs/spec.md` first (slice plan in §9, decisions in §10).
+Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests), 3 (scripted demo media) and 4 (move a session in a link, in review) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. Next is slice 5 (menu settings, shot clock, wake lock). Read `docs/spec.md` first (slice plan in §9, decisions in §10).
 
 **Checks:** `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`. The rules live in `src/core/reduce.ts`; change a rule by adding a failing test first.
 
@@ -13,7 +13,7 @@ Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests) and 3
 - Every decision that would be expensive to reverse gets an ADR in `docs/adr/` (format: ADR 0001). Don't decide quietly in code. ADRs are `Accepted` in the PR that adds them; supersede, never rewrite.
 - When the spec and the code disagree, stop and ask; update the spec in the same PR if the decision changes.
 - Ask before settling a shape: the open questions in `docs/spec.md` §10 are Dan's to answer, not yours to guess. Never settle a game-rule question (queue, circle, finish) by analogy to another app; ask.
-- Prototype first, factor out later: build the playable version quickly, then move reusable pieces into `~/projects/parts-bin` as its own briefs and PRs (slice 7). Keep that move cheap now.
+- Prototype first, factor out later: build the playable version quickly, then move reusable pieces into `~/projects/parts-bin` as its own briefs and PRs (slice 8). Keep that move cheap now.
 - Built with Claude Code in the open. Every PR has a "How AI was used" section, for the case study: what Claude did and anything it got wrong that Dan caught. Mistakes go under "What went wrong" in the case study without blaming the AI.
 
 - Priority is a fast, playable prototype first. Don't build offline support, polish or parts-bin extraction ahead of the slice that owns it.
@@ -22,7 +22,8 @@ Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests) and 3
 ## Architecture rules
 - `src/core/` is pure TypeScript: no DOM, no `Date.now()`, no `localStorage`, no randomness. Time and ids come in as arguments. Its tsconfig leaves out the DOM types so a slip fails the typecheck (ADR 0004).
 - `src/ui/` renders core state and sends events to the core. No game rules in the UI.
-- No backend, no accounts, no analytics, no network calls at run time (ADR 0002).
+- No backend, no accounts, no analytics, no network calls at run time (ADR 0002). A session moves between phones inside a link's # part, which is never sent anywhere (ADR 0007).
+- Names go through one rule, `cleanName` in `src/core/names.ts` (20 visible characters, never splitting an emoji; no hidden characters). Don't trim or slice a name anywhere else.
 
 ## Constraints
 - Never employer code, data or names beyond what's public. Synthetic data only; the app holds only initials typed on the phone.

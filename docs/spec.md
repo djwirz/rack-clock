@@ -37,7 +37,7 @@ It is for real use at a real table, so it has to be readable from across the tab
 
 ## 3. Non-goals
 
-- Anything that needs a server: sync between phones, shareable session links, accounts (ADR 0002).
+- Anything that needs a server: live sync between phones, accounts (ADR 0002). Moving a session once, inside a link, is in scope (ADR 0007).
 - Records that carry over between sessions.
 - Other games; shot-clock extensions; league or tournament features.
 - Python (§4 says why).
@@ -89,9 +89,11 @@ This is the part the core implements and tests (ADR 0004). People have an id (no
 
 **Undo.** Menu, **Undo last game**: puts the table back as it was before the last Finish game, including the queue, the result list, the break and the clock (the clock restarts the game from the time it had). One level, the most recent finish only. It also covers a wrong pick of winner. **Assumed:** one level is enough; §10. The core keeps the previous state for this (ADR 0004).
 
+**Moving a session.** Menu, **Move session to another phone**: a QR code and a Share/Copy link carry the session (names, line, results, the table, the game clock as time played; not the undo snapshot) in the `#` part of the app's address (ADR 0007). Opening such a link shows what it holds and asks before replacing this phone's session; a link that does not check out changes nothing. Sharing is a copy: **Clear this phone** is offered after, with a confirm, because there is no way to know the other phone opened it. The time between sending and opening does not count on the game clock.
+
 **Leaving mid-game.** Not handled on purpose: if someone has to go, the game is simply finished with a winner. (Decided with Dan.)
 
-**Edit and add.** Tap a chip: edit the name, or remove. Tap plus: add a name, to the back of the queue. **Decided:** a name is up to 20 characters, kept as typed (usually initials or a first name); duplicates are allowed because people have ids. Ball and chip text shrink to fit, and a chip cuts long names short. Recent initials are tonight's, most recent first, excluding people already waiting or playing.
+**Edit and add.** Tap a chip: edit the name, or remove. Tap plus: add a name, to the back of the queue. **Decided:** a name is up to 20 visible characters (usually initials or a first name), kept as typed except for one cleaning rule, `cleanName` in `src/core/names.ts`: Unicode NFC; hidden, control and direction-changing characters removed (so a name cannot flip the text around it); runs of spaces collapsed; at least one visible character; cut at 20 characters as a person sees them, so an emoji, a flag or a letter with accents counts once and is never split, and a pile of combining marks is bounded at 80 code units. Any script works; duplicates are allowed because people have ids. Ball and chip text shrink to fit, and a chip cuts long names short. Recent initials are tonight's, most recent first, excluding people already waiting or playing.
 
 **Shot clock** (only when on in the menu). Apart from this, the table takes no taps during play. A player taps their ball: their ring starts and fills down over the set time. Tapping the other ball ends that turn and starts the other's ring, like a chess clock. The 10-second beep (if on) sounds when 10 seconds remain. At zero the ring goes empty with a red glow; nothing else happens, no forfeit, no extension, no sound. The point is to put the time in people's heads (decided with Dan).
 
@@ -101,7 +103,7 @@ This is the part the core implements and tests (ADR 0004). People have an id (no
 
 ## 6. Phone realities
 
-- **iOS Safari is the priority device.** Android is best effort. iOS drives these choices: no orientation lock, audio only after a tap, Screen Wake Lock needs a recent iOS (16.4 or later) and has been unreliable in home-screen apps, so slice 4 needs a fallback and a real-phone check. Safari may also clear storage for a site not opened in a while, and adding the site to the home screen helps.
+- **iOS Safari is the priority device.** Android is best effort. iOS drives these choices: no orientation lock, audio only after a tap, Screen Wake Lock needs a recent iOS (16.4 or later) and has been unreliable in home-screen apps, so slice 5 needs a fallback and a real-phone check. Safari may also clear storage for a site not opened in a while, and adding the site to the home screen helps.
 - **Orientation:** web pages cannot reliably lock rotation (iOS Safari does not allow it). In portrait the app shows a "turn your phone" screen and keeps the session.
 - **Screen awake:** the Screen Wake Lock API, requested after a tap and re-requested when the page becomes visible again. If the browser lacks it, the menu says so rather than pretending.
 - **Sound:** browsers only allow audio after a tap. The audio context is unlocked on the first tap (starting a ring is one), and the menu's beep toggle plays a test beep.
@@ -128,26 +130,28 @@ Mockups were drawn in the shaping chat and are not in the repo; slice 1 turns th
 
 ## 9. Slice plan
 
-**Priority: a fast prototype first, then move things into parts-bin.** Dan wants to use it at a table early, so the first slice is a playable, deployed prototype, and anything that doesn't make that happen waits. One thin end-to-end slice per PR; each starts in plan mode. Estimate in words: slices 1 and 2 are a couple of focused sessions each, slice 1 the larger; 3 is smaller but fiddly in a different way (scripted capture); 4 and 5 are about a session each, with phone behaviour (audio, wake lock, offline) the fiddly part; slice 7 spans two repos and is several sessions on its own.
+**Priority: a fast prototype first, then move things into parts-bin.** Dan wants to use it at a table early, so the first slice is a playable, deployed prototype, and anything that doesn't make that happen waits. One thin end-to-end slice per PR; each starts in plan mode. Estimate in words: slices 1 and 2 are a couple of focused sessions each, slice 1 the larger; 3 is smaller but fiddly in a different way (scripted capture); 4 is a session (the link codec and two sheets); 5 and 6 are about a session each, with phone behaviour (audio, wake lock, offline) the fiddly part; slice 8 spans two repos and is several sessions on its own.
 
-0. **This PR:** artifact spec, spec, ADRs 0001 to 0006, mockups, scaffolding (CLAUDE.md, README, PR template, `.gitignore`, gitleaks config). No code.
+0. **This PR:** artifact spec, spec, ADRs 0001 to 0007, mockups, scaffolding (CLAUDE.md, README, PR template, `.gitignore`, gitleaks config). No code.
 1. **Playable prototype, deployed.** *(Built in the slice 1 PR; the walk lives in `src/core/reduce.ts`, not a separate `walk.ts`.)* Vite, TypeScript, Lit (ADR 0003). The core with tests for the main flow: add people, break, suit choice, finish game with Up, Circle and Left, circled return, derived racks, head-to-head and streak. Table screen, queue strip, add/edit sheet with recent initials, game clock, `localStorage` save and load. Minimal CI (lint, types, tests, build, gitleaks) and deploy to GitHub Pages. Branch protection for `main` once the repo exists. *Done when* Dan runs a real evening on the deployed URL.
 2. **Rules complete and hardened.** Undo last game, winner leaves, property tests on random event sequences, validation of saved state, the remaining edge cases in §5. *(Built in the slice 2 PR. Undo restores the table from before Finish game and keeps people added or renamed since.)*
 3. **Demo media.** *(Built: `scripts/media.ts`, `pnpm media`; frame capture with a paused fake clock, so a run is repeatable on one machine.)* A scripted "standard game" run (fixed clock, fixed initials) that records the screenshots and the GIFs the README shows; `pnpm media` regenerates them; CI runs the script on every PR so it can't rot, and a PR that changes the look commits fresh media (PR template checkbox). See ADR 0006.
-4. **Menu and clocks.** Settings, shot-clock ring, 10-second beep, keep awake, New session, build id. Audio unlock and wake-lock fallbacks. Media refreshed.
-5. **Installable, offline, checked.** Manifest and service worker (update-safe), portrait "turn your phone" screen, accessibility pass, end-to-end test on a phone viewport (it can share the media script), page-quality check in CI, size budget.
-6. **Case study and polish.** What was built, how AI was used, what went wrong, what Dan changed after using it. Fixes from real evenings.
-7. **Factor out into parts-bin.** Dan's stated goal after the prototype. Because the core is separate (ADR 0004) and the UI is web components (ADR 0003), this is moving pieces, not rewriting. Candidates: the *ball* (solid or stripe, initials), the *queue chip strip* with the circled marker, the *ring* (a countdown ring, which parts-bin's countdown piece may already cover), the *bottom sheet*, and a dark-green theme. Each goes through parts-bin's own brief, prototype, adopted funnel as PRs in that repo, then a PR here swaps the local pieces for the released package. Likely needs a parts-bin ADR for the theme. The pure core stays in this repo.
+4. **Move a session to another phone.** The menu's "Move session to another phone" shows a QR code and a share/copy link that carry the whole session in the link's # part (no server; ADR 0007); opening such a link asks before it replaces anything, and "Clear this phone" is offered afterwards. Names are cleaned by one rule, `cleanName`, so any script or emoji survives the trip. Media refreshed, with Dan's initials (DJW, RK, AV, Scott).
+5. **Menu and clocks.** Settings, shot-clock ring, 10-second beep, keep awake, New session, build id. Audio unlock and wake-lock fallbacks. Media refreshed.
+6. **Installable, offline, checked.** Manifest and service worker (update-safe), portrait "turn your phone" screen, accessibility pass, end-to-end test on a phone viewport (it can share the media script), page-quality check in CI, size budget.
+7. **Case study and polish.** What was built, how AI was used, what went wrong, what Dan changed after using it. Fixes from real evenings.
+8. **Factor out into parts-bin.** Dan's stated goal after the prototype. Because the core is separate (ADR 0004) and the UI is web components (ADR 0003), this is moving pieces, not rewriting. Candidates: the *ball* (solid or stripe, initials), the *queue chip strip* with the circled marker, the *ring* (a countdown ring, which parts-bin's countdown piece may already cover), the *bottom sheet*, and a dark-green theme. Each goes through parts-bin's own brief, prototype, adopted funnel as PRs in that repo, then a PR here swaps the local pieces for the released package. Likely needs a parts-bin ADR for the theme. The pure core stays in this repo.
 
-Slice 1 stays small by keeping to what an evening needs; the order of 2 to 6 can change after Dan has used the prototype. Cut order if time runs short: 6, then the offline part of 5, then 3. Never cut: the core's tests, saved-state validation, the deploy.
+Slice 1 stays small by keeping to what an evening needs; the order of 2 to 7 can change after Dan has used the prototype. Cut order if time runs short: 7, then the offline part of 6, then 3. Never cut: the core's tests, saved-state validation, the deploy.
 
 ## 10. Decisions and open questions
 
 ### Decided with Dan (2026-12-22)
+- **Move a session to another phone:** in a link and a QR code, no server. Sharing makes a copy; the first phone offers "Clear this phone" afterwards rather than clearing itself (ADR 0007).
 - **Circled person:** asked the same way as anyone, Up, Circle or Left, when their turn in the queue comes; no special skipping (§5).
 - **Undo:** yes, last game, from the menu (§5).
 - **Winner leaves:** a checkbox on the winner question, since it is rare. The win counts, the winner is not put back on the list, and the loser stays on and breaks (§2, §5). Confirmed 2026-12-22.
-- **Shot clock:** not a big deal at the start; slice 4. At zero, a red glow only.
+- **Shot clock:** not a big deal at the start; slice 5. At zero, a red glow only.
 - **Analytics:** none. **Licence:** MIT. **Demo media:** GIFs and screenshots in the README, no MP4; once there is a prototype the README is enough to show it.
 - **Leaving or replacing a player mid-game:** doesn't happen; the game is just finished.
 - **Who breaks game 1:** the first name on the list.
@@ -169,6 +173,7 @@ Everything else raised so far is decided above.
 
 ## 11. Later, not planned
 
-Noted so it isn't lost; nothing here is designed or built, and none of it comes before slices 3 to 5.
+Noted so it isn't lost; nothing here is designed or built, and none of it comes before slice 8 (parts-bin), and the first item below comes after it.
 
-- **Rounds and shot-clock stats.** With the shot clock running, the app knows when each turn starts and ends. That would let it count rounds (each player's turn) in a game and derive stats from them: shots per game, average and longest turn, time per rack, how often the ring ran out. It needs a data model for turns, which does not exist yet; the shot clock itself is slice 4.
+- **Rounds and shot-clock stats.** With the shot clock running, the app knows when each turn starts and ends. That would let it count rounds (each player's turn) in a game and derive stats from them: shots per game, average and longest turn, time per rack, how often the ring ran out. It needs a data model for turns, which does not exist yet; the shot clock itself is slice 5.
+- **A server, and a session for the venue.** Dan's idea: a small server so a session can belong to a place (a venue like the joynt, say) instead of to one phone, and a QR code at the table gets everyone on. That would allow live sync and watching a game, and it reverses ADR 0002, so it needs a new ADR first: where it runs (free tier, ADR 0005), who may join, what is stored and for how long, and what happens when the network drops at the table. Moving a session in a link (ADR 0007) is the no-server step before it. Dan: after the components move into parts-bin (slice 8).

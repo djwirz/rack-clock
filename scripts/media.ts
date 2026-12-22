@@ -81,46 +81,50 @@ async function minutes(page: Page, m: number, s = 0): Promise<void> {
 async function play(page: Page): Promise<void> {
   await beat(page, 1400, 'signup');
 
-  await addName(page, 'DW');
+  await addName(page, 'DJW');
   await beat(page, 700);
-  await addName(page, 'MK');
+  await addName(page, 'RK');
   await beat(page, 1800, 'break');
 
-  for (const n of ['JS', 'AB', 'TL']) await addName(page, n);
+  for (const n of ['AV', 'Scott']) await addName(page, n);
   await beat(page, 1200);
 
-  await page.getByRole('button', { name: 'DW has solids' }).click();
+  await page.getByRole('button', { name: 'DJW has solids' }).click();
   await minutes(page, 7, 42);
   await beat(page, 1800, 'playing');
 
   await page.getByRole('button', { name: 'Finish game' }).click();
   await beat(page, 1400, 'finish-who-won');
-  await sheet(page, 'DW').click();
+  await sheet(page, 'DJW').click();
   await beat(page, 1400, 'finish-next');
   await sheet(page, 'Circle').click();
   await beat(page, 900);
   await sheet(page, 'Up').click();
   await beat(page, 1000);
 
-  await page.getByRole('button', { name: 'DW has solids' }).click();
+  await page.getByRole('button', { name: 'DJW has solids' }).click();
   await minutes(page, 3, 5);
   await beat(page, 1600, 'circled-in-line');
   await minutes(page, 2, 5);
   await page.getByRole('button', { name: 'Finish game' }).click();
-  await sheet(page, 'DW').click();
+  await sheet(page, 'DJW').click();
   await beat(page, 1000);
   // The circled person is asked like anyone else, and is back.
   await sheet(page, 'Up').click();
-  await page.getByRole('button', { name: 'JS has solids' }).click();
+  await page.getByRole('button', { name: 'AV has solids' }).click();
   await minutes(page, 1, 12);
   await beat(page, 2000, 'streak');
 
-  await page.getByRole('button', { name: 'TL', exact: true }).click();
+  await page.getByRole('button', { name: 'RK', exact: true }).click();
   await beat(page, 1400, 'edit-name');
   await page.getByRole('button', { name: 'Cancel' }).click();
 
   await page.getByRole('button', { name: 'Menu' }).click();
   await beat(page, 1800, 'menu');
+
+  await page.getByRole('button', { name: 'Move session to another phone' }).click();
+  await page.getByRole('img', { name: 'QR code of the link' }).waitFor();
+  await beat(page, 2200, 'share');
 }
 
 function writeGif(): void {

@@ -28,6 +28,7 @@ Open the site on a phone, prop it on the rail, and play.
 | **Break and suit** | The winner holds the table and breaks. The same screen shows who breaks; tap the player who has solids and the balls turn solid and striped. The table then stays quiet until the game ends. |
 | **Finish game** | Who won? The loser goes to the back of the line. Tick a box if the loser isn't staying. Then the next person is asked: **Up** (plays now), **Circle** (keeps their place, the next person plays), or **Left** (removed). |
 | **Undo** | A wrong winner is one tap to take back. |
+| **Move to another phone** | Lost and don't want to leave your phone on the rail? A QR code or a link carries the session to another phone. No server: it travels inside the link. |
 | **Shot clock** | Off by default. When on, a plain ring around the active player's ball; tap your ball to start it. Optional 10-second beep. |
 
 Everything stays on the phone. No accounts, no server, nothing carries over; tonight's records are tonight's. Anyone can open the site and start their own session. 8-ball only.
@@ -36,11 +37,11 @@ Everything stays on the phone. No accounts, no server, nothing carries over; ton
 
 | | |
 |---|---|
-| ![Sign-up: the strip along the bottom is the list](docs/media/signup.png)<br>**Sign up.** Before the first game the strip is the list; the first two play. | ![Break: DW breaks, tap the player who has solids](docs/media/break.png)<br>**Break.** The winner breaks; tap the player who has solids. |
+| ![Sign-up: the strip along the bottom is the list](docs/media/signup.png)<br>**Sign up.** Before the first game the strip is the list; the first two play. | ![Break: DJW breaks, tap the player who has solids](docs/media/break.png)<br>**Break.** The winner breaks; tap the player who has solids. |
 | ![Playing: solid and striped balls, the game clock, tonight's record](docs/media/playing.png)<br>**Playing.** Solid and striped, the game clock, tonight's head-to-head. | ![Who won? with the loser back in line and winner leaves boxes](docs/media/finish-who-won.png)<br>**Finish game.** Who won, and who is staying. |
 | ![Next in line: Up, Circle or Left](docs/media/finish-next.png)<br>**Next in line.** Up plays now, Circle keeps their place, Left is off the list. | ![A circled player's dashed chip first in the line](docs/media/circled-in-line.png)<br>**Circled.** First in line, not playing; they are asked like anyone else next time. |
 | ![A win streak badge and racks tonight](docs/media/streak.png)<br>**Streak.** "Won 2 in a row", racks tonight. | ![Edit a name: save, cancel, remove](docs/media/edit-name.png)<br>**Edit.** Tap a chip to change or remove a name. |
-| ![Menu: undo last game, new session](docs/media/menu.png)<br>**Menu.** Undo the last game, or start a new session. | |
+| ![Menu: undo last game, new session](docs/media/menu.png)<br>**Menu.** Undo the last game, move to another phone, or start a new session. | ![Move session: a QR code, copy link, clear this phone](docs/media/share.png)<br>**Move.** Scan the code on the other phone, or send the link. |
 
 ## How a game flows
 
@@ -82,10 +83,11 @@ Prototype first, then move the reusable parts into parts-bin.
 | 1 | Playable prototype, deployed | done |
 | 2 | Rules complete: undo, a winner who leaves, property tests | done |
 | 3 | Demo media: scripted GIFs and screenshots | built, in review |
-| 4 | Menu and clocks: shot-clock ring, beep, keep awake | next |
-| 5 | Installable, offline, checked | |
-| 6 | Case study and polish | |
-| 7 | Factor reusable pieces out into parts-bin | |
+| 4 | Move a session to another phone (link and QR) | built, in review |
+| 5 | Menu and clocks: shot-clock ring, beep, keep awake | next |
+| 6 | Installable, offline, checked | |
+| 7 | Case study and polish | |
+| 8 | Factor reusable pieces out into parts-bin | |
 
 ## Read more
 

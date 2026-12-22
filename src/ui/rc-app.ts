@@ -5,14 +5,27 @@ import { reduce } from '../core/reduce.ts';
 import { headToHead, racks, recentNames, streak } from '../core/stats.ts';
 import type { Choice, Player, PlayerId, SessionEvent, SessionState, Side } from '../core/types.ts';
 import { clear, load, save } from '../store/persist.ts';
+import {
+  canTransfer,
+  decodeSession,
+  encodeSession,
+  payloadFromHash,
+  sessionLink,
+} from '../transfer/codec.ts';
 import './rc-ball.ts';
 import './rc-name-sheet.ts';
 import './rc-queue.ts';
+import './rc-share.ts';
 import './rc-sheet.ts';
 import type { Suit } from './rc-ball.ts';
 import { buttons, tokens } from './styles.ts';
 
-type Sheet = { kind: 'name'; id: PlayerId | null } | { kind: 'menu' } | null;
+type Sheet =
+  | { kind: 'name'; id: PlayerId | null }
+  | { kind: 'menu' }
+  | { kind: 'share'; link: string; failed: boolean }
+  | { kind: 'import'; state: SessionState | null; decodedAt: number }
+  | null;
 
 function newId(): string {
   return typeof crypto.randomUUID === 'function'
@@ -188,6 +201,11 @@ export class RcApp extends LitElement {
         grid-template-columns: repeat(3, 1fr);
         gap: 10px;
       }
+      .summary {
+        font-size: 22px;
+        font-weight: 700;
+        margin: 0 0 8px;
+      }
       .check {
         display: flex;
         align-items: center;
@@ -219,13 +237,20 @@ export class RcApp extends LitElement {
     this.#timer = window.setInterval(() => {
       this.now = Date.now();
     }, 1000);
+    void this.#readLink();
+    window.addEventListener('hashchange', this.#onHash);
     document.addEventListener('visibilitychange', this.#onVisible);
   }
   override disconnectedCallback(): void {
     window.clearInterval(this.#timer);
     document.removeEventListener('visibilitychange', this.#onVisible);
+    window.removeEventListener('hashchange', this.#onHash);
     super.disconnectedCallback();
   }
+  // A link opened in a tab that is already showing the app only changes the # part.
+  #onHash = (): void => {
+    void this.#readLink();
+  };
   #onVisible = (): void => {
     this.now = Date.now();
   };
@@ -234,6 +259,92 @@ export class RcApp extends LitElement {
     this.now = Date.now();
     this.state = reduce(this.state, event, this.now);
     save(localStorage, this.state);
+  }
+
+  /** A link to a session opens a sheet; nothing changes until the person agrees. */
+  async #readLink(): Promise<void> {
+    const payload = payloadFromHash(location.hash);
+    if (payload === null) return;
+    // Take it out of the address so a reload or a bookmark does not offer it again.
+    history.replaceState(null, '', location.pathname + location.search);
+    const now = Date.now();
+    this.sheet = { kind: 'import', state: await decodeSession(payload, now), decodedAt: now };
+  }
+
+  async #openShare(): Promise<void> {
+    const now = Date.now();
+    try {
+      const payload = await encodeSession(this.state, now);
+      const base = location.origin + location.pathname;
+      this.sheet = { kind: 'share', link: sessionLink(base, payload), failed: false };
+    } catch {
+      this.sheet = { kind: 'share', link: '', failed: true };
+    }
+  }
+
+  #shareSheet(): TemplateResult | typeof nothing {
+    if (this.sheet?.kind !== 'share') return nothing;
+    const close = () => {
+      this.sheet = null;
+    };
+    return html`<rc-sheet heading="Move session to another phone" @sheet-close=${close}>
+      <rc-share
+        .link=${this.sheet.link}
+        .failed=${this.sheet.failed}
+        @share-close=${close}
+        @share-clear=${() => {
+          clear(localStorage);
+          this.state = load(localStorage);
+          close();
+        }}
+      ></rc-share>
+    </rc-sheet>`;
+  }
+
+  #importSheet(): TemplateResult | typeof nothing {
+    const sheet = this.sheet;
+    if (sheet?.kind !== 'import') return nothing;
+    const close = () => {
+      this.sheet = null;
+    };
+    const c = sheet.state;
+    if (c === null) {
+      return html`<rc-sheet heading="Session link" @sheet-close=${close}>
+        <p class="note">That link didn’t work. This phone’s session is untouched.</p>
+        <div class="col"><button class="btn primary" @click=${close}>OK</button></div>
+      </rc-sheet>`;
+    }
+    const name = (id: PlayerId | null) => c.players.find((p) => p.id === id)?.name;
+    const table = [name(c.left), name(c.right)].filter((n) => n !== undefined);
+    const summary =
+      c.number === 0
+        ? `Sign-up: ${String(c.players.length)} ${c.players.length === 1 ? 'name' : 'names'}`
+        : `Game ${String(c.number)}${table.length === 2 ? `: ${table.join(' vs ')}` : ''}, ${String(c.queue.length)} in line, ${String(c.results.length)} ${c.results.length === 1 ? 'game' : 'games'} played`;
+    const hasOwn = this.state.players.length > 0;
+    return html`<rc-sheet heading="Open this session here?" @sheet-close=${close}>
+      <p class="summary">${summary}</p>
+      ${
+        hasOwn
+          ? html`<p class="note">This phone has a session too. Opening this one replaces it.</p>`
+          : ''
+      }
+      <div class="col">
+        <button
+          class="btn primary"
+          @click=${() => {
+            // The clock waits while the sheet is open.
+            const late = Date.now() - sheet.decodedAt;
+            this.state = { ...c, startedAt: c.startedAt === null ? null : c.startedAt + late };
+            save(localStorage, this.state);
+            this.now = Date.now();
+            close();
+          }}
+        >
+          Open it here
+        </button>
+        <button class="btn quiet" @click=${close}>Keep this phone’s session</button>
+      </div>
+    </rc-sheet>`;
   }
 
   #player(id: PlayerId | null): Player | undefined {
@@ -500,7 +611,19 @@ export class RcApp extends LitElement {
           Keep it
         </button>`;
     } else {
-      body = html`<button
+      body = html`${
+          canTransfer()
+            ? html`<button
+                class="btn"
+                @click=${() => {
+                  void this.#openShare();
+                }}
+              >
+                Move session to another phone
+              </button>`
+            : ''
+        }
+        <button
           class="btn"
           ?disabled=${before === null}
           @click=${() => {
@@ -554,7 +677,8 @@ export class RcApp extends LitElement {
           this.sheet = { kind: 'name', id: null };
         }}
       ></rc-queue>
-      ${this.#finishSheet()} ${this.#nameSheet()} ${this.#menuSheet()}
+      ${this.#finishSheet()} ${this.#nameSheet()} ${this.#menuSheet()} ${this.#shareSheet()}
+      ${this.#importSheet()}
     `;
   }
 }

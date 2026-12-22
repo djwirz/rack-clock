@@ -1,5 +1,5 @@
 import { newSession } from '../core/reduce.ts';
-import { MAX_NAME_LENGTH } from '../core/types.ts';
+import { cleanName } from '../core/names.ts';
 import type { Phase, Player, PlayerStatus, Result, SessionState } from '../core/types.ts';
 
 /** The part of `Storage` we use, so tests need no browser. */
@@ -29,7 +29,7 @@ function parsePlayers(x: unknown): Player[] | null {
     const { id, name, status } = item;
     if (typeof id !== 'string' || typeof name !== 'string' || typeof status !== 'string')
       return null;
-    if (name === '' || name.length > MAX_NAME_LENGTH || ids.has(id)) return null;
+    if (name === '' || cleanName(name) !== name || ids.has(id)) return null;
     if (!STATUSES.includes(status as PlayerStatus)) return null;
     ids.add(id);
     out.push({ id, name, status: status as PlayerStatus });
