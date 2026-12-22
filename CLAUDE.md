@@ -3,7 +3,7 @@
 A phone-on-the-rail scoreboard for 8-ball, laid out like a chess clock: one half per player, a queue strip along the bottom, tonight's racks and head-to-head, an optional shot-clock ring. A static web app; no backend; each session lives on the phone that started it. Use they/them for Dan. "rack-clock" is a working name; Dan may rename it.
 
 ## Status
-Slices 1 (the playable prototype) and 2 (undo, winner leaves, property tests, in review) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. Next is slice 3 (scripted demo media). Read `docs/spec.md` first (slice plan in §9, decisions in §10).
+Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests) and 3 (scripted demo media, in review) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. Next is slice 4 (menu settings, shot clock, wake lock). Read `docs/spec.md` first (slice plan in §9, decisions in §10).
 
 **Checks:** `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`. The rules live in `src/core/reduce.ts`; change a rule by adding a failing test first.
 
@@ -17,7 +17,7 @@ Slices 1 (the playable prototype) and 2 (undo, winner leaves, property tests, in
 - Built with Claude Code in the open. Every PR has a "How AI was used" section, for the case study: what Claude did and anything it got wrong that Dan caught. Mistakes go under "What went wrong" in the case study without blaming the AI.
 
 - Priority is a fast, playable prototype first. Don't build offline support, polish or parts-bin extraction ahead of the slice that owns it.
-- The README shows the app with generated GIFs and screenshots (ADR 0006). When a PR changes how the app looks, regenerate the media (`pnpm media`, once it exists) and commit it.
+- The README shows the app with generated GIFs and screenshots (ADR 0006). When a PR changes how the app looks, regenerate the media (`pnpm media`; it plays a standard game in `scripts/media.ts` and writes `docs/media`) and commit it.
 
 ## Architecture rules
 - `src/core/` is pure TypeScript: no DOM, no `Date.now()`, no `localStorage`, no randomness. Time and ids come in as arguments. Its tsconfig leaves out the DOM types so a slip fails the typecheck (ADR 0004).

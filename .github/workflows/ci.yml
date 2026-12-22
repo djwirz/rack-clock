@@ -32,6 +32,31 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  # Plays the standard game in the built app and writes the README's screenshots and GIF
+  # (ADR 0006). It runs in the Playwright image, pinned by digest, so Chromium is there; it
+  # checks that the script still works and keeps the output as an artifact. It does not
+  # compare files, because fonts differ between machines.
+  media:
+    name: Demo media
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm media
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-media
+          path: docs/media
+          retention-days: 14
+
   gitleaks:
     name: Secret scan
     runs-on: ubuntu-latest
