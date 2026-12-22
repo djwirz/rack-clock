@@ -38,6 +38,17 @@ export class RcShare extends LitElement {
         gap: 18px;
         align-items: center;
       }
+      @media (orientation: portrait) {
+        .wrap {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .qr {
+          align-self: center;
+          width: min(70vw, 280px);
+          height: min(70vw, 280px);
+        }
+      }
       .qr {
         flex: none;
         width: 168px;
