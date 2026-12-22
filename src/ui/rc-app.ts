@@ -1,0 +1,508 @@
+import { LitElement, css, html, nothing } from 'lit';
+import type { TemplateResult } from 'lit';
+import { elapsedMs, formatElapsed } from '../core/clock.ts';
+import { reduce } from '../core/reduce.ts';
+import { headToHead, racks, recentNames, streak } from '../core/stats.ts';
+import type { Choice, Player, PlayerId, SessionEvent, SessionState, Side } from '../core/types.ts';
+import { clear, load, save } from '../store/persist.ts';
+import './rc-ball.ts';
+import './rc-name-sheet.ts';
+import './rc-queue.ts';
+import './rc-sheet.ts';
+import type { Suit } from './rc-ball.ts';
+import { buttons, tokens } from './styles.ts';
+
+type Sheet = { kind: 'name'; id: PlayerId | null } | { kind: 'menu' } | null;
+
+function newId(): string {
+  return typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `p${String(Date.now())}${String(Math.floor(Math.random() * 1e6))}`;
+}
+
+export class RcApp extends LitElement {
+  static override properties = {
+    state: { state: true },
+    now: { state: true },
+    sheet: { state: true },
+    loserBack: { state: true },
+    confirmNew: { state: true },
+  };
+  declare state: SessionState;
+  declare now: number;
+  declare sheet: Sheet;
+  declare loserBack: boolean;
+  declare confirmNew: boolean;
+
+  #timer: number | undefined;
+
+  constructor() {
+    super();
+    this.state = load(localStorage);
+    this.now = Date.now();
+    this.sheet = null;
+    this.loserBack = true;
+    this.confirmNew = false;
+  }
+
+  static override styles = [
+    tokens,
+    buttons,
+    css`
+      :host {
+        display: grid;
+        grid-template-rows: 1fr auto;
+        height: 100dvh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .table {
+        display: grid;
+        grid-template-columns: 1fr minmax(180px, 1.1fr) 1fr;
+        min-height: 0;
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px
+          max(8px, env(safe-area-inset-left));
+        position: relative;
+      }
+      .half {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-width: 0;
+        min-height: 0;
+      }
+      .ball {
+        width: min(34vh, 30vw);
+        height: min(34vh, 30vw);
+        padding: 0;
+        background: none;
+        border-radius: 50%;
+      }
+      .ball[disabled] {
+        cursor: default;
+      }
+      .racks {
+        font-size: clamp(14px, 4.2vh, 22px);
+        color: var(--dim);
+      }
+      .racks b {
+        color: var(--text);
+        font-size: 1.25em;
+      }
+      .streak {
+        font-size: clamp(11px, 3.4vh, 14px);
+        padding: 3px 12px;
+        border-radius: 999px;
+        background: var(--green-800);
+        color: #8fe8b3;
+        min-height: 1.4em;
+      }
+      .streak.none {
+        visibility: hidden;
+      }
+      .empty-half {
+        min-height: 48px;
+        padding: 0 22px;
+      }
+      .middle {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        border-inline: 1px solid var(--line);
+        text-align: center;
+        min-width: 0;
+      }
+      .small {
+        font-size: clamp(11px, 3.4vh, 14px);
+        letter-spacing: 0.16em;
+        color: var(--dim);
+        text-transform: uppercase;
+      }
+      .clock {
+        font-size: clamp(34px, 17vh, 76px);
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.05;
+      }
+      .h2h {
+        font-size: clamp(18px, 7vh, 32px);
+        font-weight: 800;
+        white-space: nowrap;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .h2h em {
+        font-style: normal;
+        color: var(--green-300);
+        padding: 0 0.3em;
+      }
+      .breaks {
+        font-size: clamp(14px, 4.4vh, 20px);
+        font-weight: 700;
+        color: var(--green-300);
+      }
+      .hint {
+        font-size: clamp(11px, 3.4vh, 14px);
+        color: var(--dim);
+      }
+      .menu {
+        position: absolute;
+        top: max(6px, env(safe-area-inset-top));
+        right: max(6px, env(safe-area-inset-right));
+        width: 48px;
+        height: 48px;
+        background: none;
+        color: var(--dim);
+        font-size: 26px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .names {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .names .btn,
+      .choices .btn {
+        min-height: 72px;
+        font-size: 28px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .choices {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+        font-size: 18px;
+      }
+      .check input {
+        width: 26px;
+        height: 26px;
+        accent-color: var(--green-500);
+      }
+      .asked {
+        font-size: 34px;
+        font-weight: 800;
+        text-align: center;
+        margin: 4px 0 8px;
+      }
+      .note {
+        color: var(--dim);
+        font-size: 14px;
+        margin: 0;
+      }
+    `,
+  ];
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#timer = window.setInterval(() => {
+      this.now = Date.now();
+    }, 1000);
+    document.addEventListener('visibilitychange', this.#onVisible);
+  }
+  override disconnectedCallback(): void {
+    window.clearInterval(this.#timer);
+    document.removeEventListener('visibilitychange', this.#onVisible);
+    super.disconnectedCallback();
+  }
+  #onVisible = (): void => {
+    this.now = Date.now();
+  };
+
+  #dispatch(event: SessionEvent): void {
+    this.now = Date.now();
+    this.state = reduce(this.state, event, this.now);
+    save(localStorage, this.state);
+  }
+
+  #player(id: PlayerId | null): Player | undefined {
+    return id === null ? undefined : this.state.players.find((p) => p.id === id);
+  }
+
+  #suit(side: Side): Suit {
+    const { solids, phase } = this.state;
+    if (solids === null || phase === 'waiting') return 'plain';
+    return solids === side ? 'solid' : 'stripe';
+  }
+
+  #half(side: Side): TemplateResult {
+    const id = this.state[side];
+    const p = this.#player(id);
+    if (p === undefined) {
+      const waiting = this.state.number > 0;
+      return html`<div class="half">
+        <div class="small">${waiting ? 'Waiting for a player' : 'Add a player'}</div>
+        <button
+          class="btn primary empty-half"
+          @click=${() => {
+            this.sheet = { kind: 'name', id: null };
+          }}
+        >
+          + Add
+        </button>
+      </div>`;
+    }
+    const pickable = this.state.phase === 'break' || this.state.phase === 'playing';
+    const s = streak(this.state, p.id);
+    return html`<div class="half">
+      <button
+        class="ball"
+        ?disabled=${!pickable}
+        aria-label=${pickable ? `${p.name} has solids` : p.name}
+        @click=${() => {
+          this.#dispatch({ type: 'chooseSuit', solidsId: p.id });
+        }}
+      >
+        <rc-ball .name=${p.name} .suit=${this.#suit(side)}></rc-ball>
+      </button>
+      <div class="racks">
+        <b>${racks(this.state, p.id)}</b> ${racks(this.state, p.id) === 1 ? 'rack' : 'racks'}
+        tonight
+      </div>
+      <div class="streak ${s >= 2 ? '' : 'none'}">won ${s} in a row</div>
+    </div>`;
+  }
+
+  #middle(): TemplateResult {
+    const { state: s } = this;
+    const l = this.#player(s.left);
+    const r = this.#player(s.right);
+    const both = l !== undefined && r !== undefined;
+    const record = both ? headToHead(s, l.id, r.id) : null;
+    const breaker = this.#player(s.breaker);
+    const onGame = s.phase === 'break' || s.phase === 'playing' || s.phase === 'choosingWinner';
+    return html`<div class="middle">
+      <div class="small">${s.number > 0 ? `Game ${String(s.number)}` : 'rack-clock'}</div>
+      ${
+        onGame && breaker !== undefined && s.phase === 'break'
+          ? html`<div class="breaks">${breaker.name} breaks</div>`
+          : nothing
+      }
+      <div class="clock" aria-label="Game clock">
+        ${formatElapsed(onGame || s.phase === 'choosingNext' ? elapsedMs(s.startedAt, this.now) : 0)}
+      </div>
+      ${s.phase === 'break' ? html`<div class="hint">Tap the player who has solids</div>` : nothing}
+      ${
+        record !== null && both
+          ? html`<div class="small">Tonight</div>
+              <div class="h2h">
+                ${l.name}<em>${String(record.a)} – ${String(record.b)}</em>${r.name}
+              </div>`
+          : nothing
+      }
+      <button
+        class="btn primary"
+        style="margin-top: 8px"
+        ?disabled=${!both || !(s.phase === 'break' || s.phase === 'playing')}
+        @click=${() => {
+          this.#dispatch({ type: 'finishOpen' });
+        }}
+      >
+        Finish game
+      </button>
+    </div>`;
+  }
+
+  #finishSheet(): TemplateResult | typeof nothing {
+    const { state: s } = this;
+    if (s.phase === 'choosingWinner') {
+      const l = this.#player(s.left);
+      const r = this.#player(s.right);
+      if (l === undefined || r === undefined) return nothing;
+      return html`<rc-sheet
+        heading="Who won?"
+        @sheet-close=${() => {
+          this.#dispatch({ type: 'finishCancel' });
+        }}
+      >
+        <div class="col">
+          <div class="names">
+            ${[l, r].map(
+              (p) =>
+                html`<button
+                  class="btn primary"
+                  @click=${() => {
+                    this.#dispatch({
+                      type: 'finishWinner',
+                      winnerId: p.id,
+                      loserBack: this.loserBack,
+                    });
+                  }}
+                >
+                  ${p.name}
+                </button>`,
+            )}
+          </div>
+          <label class="check">
+            <input
+              type="checkbox"
+              .checked=${this.loserBack}
+              @change=${(e: Event) => {
+                this.loserBack = (e.target as HTMLInputElement).checked;
+              }}
+            />
+            Loser is back in line
+          </label>
+          <button
+            class="btn quiet"
+            @click=${() => {
+              this.#dispatch({ type: 'finishCancel' });
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </rc-sheet>`;
+    }
+    if (s.phase === 'choosingNext') {
+      const asked = this.#player(s.asking);
+      if (asked === undefined) return nothing;
+      const choose = (choice: Choice) => () => {
+        this.#dispatch({ type: 'decide', playerId: asked.id, choice });
+      };
+      return html`<rc-sheet heading="Next in line" .dismissable=${false}>
+        <div class="col">
+          <div class="asked">${asked.name}</div>
+          <div class="choices">
+            <button class="btn primary" @click=${choose('up')}>Up</button>
+            <button class="btn" @click=${choose('circle')}>Circle</button>
+            <button class="btn" @click=${choose('left')}>Left</button>
+          </div>
+          <p class="note">
+            Up plays now. Circle keeps their place and the next person plays. Left is off the list.
+          </p>
+        </div>
+      </rc-sheet>`;
+    }
+    return nothing;
+  }
+
+  #nameSheet(): TemplateResult | typeof nothing {
+    if (this.sheet?.kind !== 'name') return nothing;
+    const id = this.sheet.id;
+    const p = this.#player(id);
+    const close = () => {
+      this.sheet = null;
+    };
+    return html`<rc-sheet
+      heading=${p === undefined ? 'Add a name' : 'Edit name'}
+      @sheet-close=${close}
+    >
+      <rc-name-sheet
+        .name=${p?.name ?? ''}
+        .editing=${p !== undefined}
+        .circled=${p?.status === 'circled'}
+        .recent=${recentNames(this.state)}
+        @name-save=${(e: CustomEvent<string>) => {
+          this.#dispatch(
+            p === undefined
+              ? { type: 'addPlayer', id: newId(), name: e.detail }
+              : { type: 'editPlayer', id: p.id, name: e.detail },
+          );
+          close();
+        }}
+        @name-remove=${() => {
+          if (p !== undefined) this.#dispatch({ type: 'removePlayer', id: p.id });
+          close();
+        }}
+        @name-back=${() => {
+          if (p !== undefined) this.#dispatch({ type: 'returnFromCircle', id: p.id });
+          close();
+        }}
+      ></rc-name-sheet>
+    </rc-sheet>`;
+  }
+
+  #menuSheet(): TemplateResult | typeof nothing {
+    if (this.sheet?.kind !== 'menu') return nothing;
+    const close = () => {
+      this.sheet = null;
+      this.confirmNew = false;
+    };
+    return html`<rc-sheet heading="Menu" @sheet-close=${close}>
+      <div class="col">
+        ${
+          this.confirmNew
+            ? html`<p class="note">This clears tonight's games and the line. It can't be undone.</p>
+                <button
+                  class="btn primary"
+                  @click=${() => {
+                    clear(localStorage);
+                    this.state = load(localStorage);
+                    close();
+                  }}
+                >
+                  Yes, start a new session
+                </button>
+                <button
+                  class="btn quiet"
+                  @click=${() => {
+                    this.confirmNew = false;
+                  }}
+                >
+                  Keep this session
+                </button>`
+            : html`<button
+                  class="btn"
+                  @click=${() => {
+                    this.confirmNew = true;
+                  }}
+                >
+                  New session
+                </button>
+                <button class="btn quiet" @click=${close}>Close</button>`
+        }
+      </div>
+    </rc-sheet>`;
+  }
+
+  override render(): TemplateResult {
+    const line = this.state.queue
+      .map((id) => this.#player(id))
+      .filter((p): p is Player => p !== undefined);
+    return html`
+      <div class="table">
+        ${this.#half('left')} ${this.#middle()} ${this.#half('right')}
+        <button
+          class="menu"
+          aria-label="Menu"
+          @click=${() => {
+            this.sheet = { kind: 'menu' };
+          }}
+        >
+          ☰
+        </button>
+      </div>
+      <rc-queue
+        .people=${line}
+        @chip-tap=${(e: CustomEvent<string>) => {
+          this.sheet = { kind: 'name', id: e.detail };
+        }}
+        @chip-add=${() => {
+          this.sheet = { kind: 'name', id: null };
+        }}
+      ></rc-queue>
+      ${this.#finishSheet()} ${this.#nameSheet()} ${this.#menuSheet()}
+    `;
+  }
+}
+customElements.define('rc-app', RcApp);
