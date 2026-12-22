@@ -1,4 +1,4 @@
-import { MAX_NAME_LENGTH } from './types.ts';
+import { cleanName } from './names.ts';
 import type {
   Player,
   PlayerId,
@@ -26,10 +26,6 @@ export function newSession(): SessionState {
     results: [],
     previous: null,
   };
-}
-
-export function cleanName(raw: string): string {
-  return raw.trim().slice(0, MAX_NAME_LENGTH);
 }
 
 /** The side a person is on, or null if they are not on the table. */

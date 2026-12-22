@@ -1,6 +1,7 @@
 import { LitElement, css, html, svg } from 'lit';
 import type { TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { graphemeCount } from '../core/names.ts';
 
 export type Suit = 'solid' | 'stripe' | 'plain';
 
@@ -38,9 +39,9 @@ export class RcBall extends LitElement {
   `;
 
   override render(): TemplateResult {
-    const n = this.name.length;
-    const size = n <= 3 ? 28 : Math.max(7, Math.floor(70 / (n * 0.6)));
-    const patchW = n <= 3 ? 56 : Math.min(92, Math.max(56, n * size * 0.62 + 16));
+    const n = graphemeCount(this.name);
+    const size = n <= 2 ? 28 : n === 3 ? 22 : Math.max(7, Math.floor(70 / (n * 0.6)));
+    const patchW = n <= 2 ? 56 : n === 3 ? 64 : Math.min(92, Math.max(56, n * size * 0.62 + 16));
     const textLength = n > 12 ? patchW - 14 : undefined;
     const body =
       this.suit === 'stripe'

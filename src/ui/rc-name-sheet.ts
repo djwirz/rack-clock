@@ -1,7 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import type { TemplateResult } from 'lit';
 import { buttons } from './styles.ts';
-import { MAX_NAME_LENGTH } from '../core/types.ts';
+import { cleanName } from '../core/names.ts';
 
 /**
  * Add or edit a name. Fires `name-save` (detail: name), `name-remove`, `name-back`
@@ -86,7 +86,8 @@ export class RcNameSheet extends LitElement {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   }
   #save = (): void => {
-    if (this.draft.trim() !== '') this.#fire('name-save', this.draft);
+    const name = cleanName(this.draft);
+    if (name !== '') this.#fire('name-save', name);
   };
 
   override render(): TemplateResult {
@@ -107,7 +108,6 @@ export class RcNameSheet extends LitElement {
       }
       <input
         type="text"
-        maxlength=${MAX_NAME_LENGTH}
         aria-label="Name"
         placeholder="Initials or a name"
         autocomplete="off"
