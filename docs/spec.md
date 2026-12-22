@@ -16,16 +16,17 @@ It is for real use at a real table, so it has to be readable from across the tab
 
 **Look.** Dark, forest-green accents. Green balls: solid for one player, striped for the other. Initials sit on the ball where the ball number would be. The ball is plain (neither solid nor striped) until the suit is chosen (see *Start of a game*).
 
-**Start of a game.** The winner of the last game holds the table, so they break. After the break, one UI step picks the suit: who has solids and who has stripes (**assumed:** a "who has solids?" button on the table opens the choice; tapping a player's half answers it and the other gets stripes; see §10.7). The balls then show solid and striped. After that the table needs no interaction until the game ends, except the shot-clock taps when the shot clock is on. The only other control in play is Finish game. The app still does not track pocketed balls.
+**Start of a game.** The winner of the last game holds the table, so they break (in game 1, the first name on the list, on the left; if the winner gave up the table, the loser breaks). After the break, one UI step picks the suit: who has solids and who has stripes (**assumed:** a "who has solids?" button on the table opens the choice; tapping a player's half answers it and the other gets stripes; see §10.7). The balls then show solid and striped. After that the table needs no interaction until the game ends, except the shot-clock taps when the shot clock is on. The only other control in play is Finish game. The app still does not track pocketed balls.
 
 **Layout (three columns, chess-clock style):**
 - *Left and right halves, one per player:* the ball with initials, tonight's racks (games that player has won tonight), and a small win streak ("won 3 in a row").
 - *Middle column:* the game number, the game clock, and tonight's head-to-head between the two people playing.
+- *Menu (top right):* settings and **Undo last game** (§5).
 - *Bottom strip (forest-green band):* the queue, as chips of initials. Tap a chip to edit; a plus at the end adds a person; the add/edit sheet offers recently used initials from tonight as chips.
 
 **Game clock.** Runs by itself from the start of each game. Small, in the middle. It is not a shot clock.
 
-**Finish game.** One button, available at any point once a game has started (including before the suit is picked). It asks who won. The loser goes to the back of the queue; the winner stays on their half. Then it asks about the next person in line, one at a time, until someone is up (§5):
+**Finish game.** One button, available at any point once a game has started (including before the suit is picked). It asks who won. The loser goes to the back of the queue; the winner stays on their half. A checkbox on the same question, **Winner gives up the table**, covers the rare case where the winner hands the table to their opponent: the win still counts, but the winner goes to the back of the queue and the loser stays on and breaks. Then it asks about the next person in line, one at a time, until someone is up (§5):
 - **Up:** plays now, on the loser's half.
 - **Circle:** keeps first place in line; the person after them plays now. They are marked circled on their chip. When they are back, they tap their chip.
 - **Left:** removed from the queue.
@@ -68,22 +69,26 @@ This is the part the core implements and tests (ADR 0004). People have an id (no
 
 **Derived, never stored:** tonight's racks (wins per person), head-to-head between any two people, a person's current streak, clock readouts.
 
-**Starting.** The first two people added play game 1 (left, then right); later people go to the queue. **Assumed:** in game 1 the left player breaks (nobody has won yet); open question §10. Fewer than two people: the game waits ("add a player").
+**Starting.** The first two people added play game 1 (left, then right); later people go to the queue. In game 1 the first name on the list is on the left and breaks (decided with Dan). Fewer than two people: the game waits ("add a player").
 
-**Finish game.** Pick the winner. Then:
-1. The result is recorded. The winner keeps their half and their streak grows; the loser's streak is zero.
-2. The loser goes to the back of the queue.
+**Finish game.** Pick the winner; the box **Winner gives up the table** is unticked unless ticked. Then:
+1. The result is recorded (with whether the table was given up). The winner's racks and streak grow; the loser's streak is zero. Streaks and racks are derived from results, so giving up the table does not erase a win.
+2. Normally the loser goes to the back of the queue and the winner keeps their half. If the table was given up, it is the other way round: the winner goes to the back and the loser keeps their half. Call the person who stays on the *holder*.
 3. Walk the queue from the front. Each person who is not circled is asked Up, Circle or Left:
-   - **Up:** they take the loser's half; the next game starts at once (clock restarts, game number up by one) with the winner to break and the suit not yet chosen. The walk stops.
+   - **Up:** they take the other half (the one the person sent to the back just left); the next game starts at once (clock restarts, game number up by one) with the winner to break and the suit not yet chosen. The walk stops.
    - **Circle:** they stay where they are in the queue, marked circled, and the walk goes on to the next person.
    - **Left:** they are removed (`gone`); the walk goes on.
-4. **Assumed:** a person who is already circled and has not tapped their chip is skipped without being asked; they stay circled and keep their place.
+4. A circled person is asked exactly like anyone else, in queue order: Up, Circle or Left. Circled is a marker on the chip, not a different kind of person in the walk. (Decided with Dan, 2026-12-22.)
 5. If the walk runs out with nobody up, the game is `waiting for a player` until someone is added or a circled person returns (and is then asked as in 3, at once).
 6. **Assumed:** if the loser is the only person in the queue, nobody else is asked: it is a rematch, and the loser is up. (The alternative, asking the loser Up/Circle/Left, is odd.)
 
 **Choosing the suit.** In phase `break`, a button on the table offers the choice of who has solids. Picking one sets `suit`, moves the phase to `playing`, and dismisses the prompt. A mis-pick can be corrected from the table (a swap control) until the game ends. Choosing the suit does not start or stop any clock. Finish game works in either phase; if the game ends before a suit is chosen the balls stay plain and the result is recorded as usual.
 
-**Circled person returns** (taps their chip while the game is on): they stop being circled and are first in line for the *next* game. The game in progress is not touched. At the next Finish game they are asked like anyone else in the queue.
+**Circled person returns** (taps their chip while the game is on): they stop being circled and are first in line for the *next* game. The game in progress is not touched. At the next Finish game they are asked like anyone else in the queue, and since a circled person keeps first place, they are asked first.
+
+**Undo.** Menu, **Undo last game**: puts the table back as it was before the last Finish game, including the queue, the result list, the break and the clock (the clock restarts the game from the time it had). One level, the most recent finish only. It also covers a wrong pick of winner. **Assumed:** one level is enough; §10. The core keeps the previous state for this (ADR 0004).
+
+**Leaving mid-game.** Not handled on purpose: if someone has to go, the game is simply finished with a winner. (Decided with Dan.)
 
 **Edit and add.** Tap a chip: edit initials, or remove. Tap plus: add initials, to the back of the queue (people are usually added after losing). **Assumed:** initials are one to three letters, uppercase, not unique. Recent initials are tonight's, most recent first, excluding people already waiting or playing.
 
@@ -122,33 +127,40 @@ Mockups were drawn in the shaping chat and are not in the repo; slice 1 turns th
 
 ## 9. Slice plan
 
-Prototype first, so Dan can use it at a table early. One thin end-to-end slice per PR; each slice starts in plan mode. The estimate is in words: slices 1 and 2 are a couple of focused sessions together; 3 and 4 are about as much again, with phone behaviour (audio, wake lock, offline) the fiddly part; slice 5 is small; slice 6 spans two repos and is several sessions on its own. Everything before slice 6 is a few sessions in total, more honestly than the research note's "a few", because the offline and test work is counted.
+**Priority: a fast prototype first, then move things into parts-bin.** Dan wants to use it at a table early, so the first slice is a playable, deployed prototype, and anything that doesn't make that happen waits. One thin end-to-end slice per PR; each starts in plan mode. Estimate in words: slices 1 and 2 are a couple of focused sessions each, slice 1 the larger; 3 is smaller but fiddly in a different way (scripted capture); 4 and 5 are about a session each, with phone behaviour (audio, wake lock, offline) the fiddly part; slice 7 spans two repos and is several sessions on its own.
 
-0. **This PR:** artifact spec, spec, ADRs 0001 to 0005, scaffolding (CLAUDE.md, README, PR template, `.gitignore`, gitleaks config). No code.
-1. **Skeleton, pipeline, first screen.** Vite and TypeScript project, CI (lint, types, tests, build, gitleaks), deploy to GitHub Pages, branch protection for `main`. The table screen in landscape from fixed data. The core's types and the first rule (record a finished game; derived racks, head-to-head and streak) with its tests. *Done when* the URL opens on Dan's phone.
-2. **Playable prototype.** Queue strip, add/edit sheet with recent initials, break and suit choice, the Finish game flow with Up/Circle/Left, circled-return, game clock, `localStorage` save and load, and the property tests. *Done when* Dan runs a real evening on it. This is the prototype.
-3. **Menu and clocks.** Settings, shot-clock ring, 10-second beep, keep awake, New session, build id. Audio unlock and wake-lock fallbacks.
-4. **Installable, offline, checked.** Manifest and service worker (update-safe), portrait "turn your phone" screen, accessibility pass, end-to-end test on a phone viewport, page-quality check in CI, size budget.
-5. **Case study and polish.** What was built, how AI was used, what went wrong, what Dan changed after using it. Fixes from real evenings.
-6. **Factor out into parts-bin.** Dan's goal after the prototype. Because the core is separate (ADR 0004) and the UI is meant to be web components (ADR 0003), this is moving pieces, not rewriting. Candidates: the *ball* (solid or stripe, initials), the *queue chip strip* with the circled marker, the *ring* (a countdown ring, which parts-bin's countdown piece may already cover), the *bottom sheet*, and a dark-green theme. Each goes through parts-bin's own brief → prototype → adopted funnel as PRs in that repo, then a PR here swaps the local pieces for the released package. Likely needs a parts-bin ADR for the theme. The pure core stays in this repo.
+0. **This PR:** artifact spec, spec, ADRs 0001 to 0006, mockups, scaffolding (CLAUDE.md, README, PR template, `.gitignore`, gitleaks config). No code.
+1. **Playable prototype, deployed.** Vite, TypeScript, Lit (ADR 0003). The core with tests for the main flow: add people, break, suit choice, finish game with Up, Circle and Left, circled return, derived racks, head-to-head and streak. Table screen, queue strip, add/edit sheet with recent initials, game clock, `localStorage` save and load. Minimal CI (lint, types, tests, build, gitleaks) and deploy to GitHub Pages. Branch protection for `main` once the repo exists. *Done when* Dan runs a real evening on the deployed URL.
+2. **Rules complete and hardened.** Undo last game, winner gives up the table, property tests on random event sequences, validation of saved state, the remaining edge cases in §5.
+3. **Demo media.** A scripted "standard game" run (fixed clock, fixed initials) that records the screenshots and the GIFs the README shows; `pnpm media` regenerates them; CI runs the script on every PR so it can't rot, and a PR that changes the look commits fresh media (PR template checkbox). See ADR 0006.
+4. **Menu and clocks.** Settings, shot-clock ring, 10-second beep, keep awake, New session, build id. Audio unlock and wake-lock fallbacks. Media refreshed.
+5. **Installable, offline, checked.** Manifest and service worker (update-safe), portrait "turn your phone" screen, accessibility pass, end-to-end test on a phone viewport (it can share the media script), page-quality check in CI, size budget.
+6. **Case study and polish.** What was built, how AI was used, what went wrong, what Dan changed after using it. Fixes from real evenings.
+7. **Factor out into parts-bin.** Dan's stated goal after the prototype. Because the core is separate (ADR 0004) and the UI is web components (ADR 0003), this is moving pieces, not rewriting. Candidates: the *ball* (solid or stripe, initials), the *queue chip strip* with the circled marker, the *ring* (a countdown ring, which parts-bin's countdown piece may already cover), the *bottom sheet*, and a dark-green theme. Each goes through parts-bin's own brief, prototype, adopted funnel as PRs in that repo, then a PR here swaps the local pieces for the released package. Likely needs a parts-bin ADR for the theme. The pure core stays in this repo.
 
-Cut order if time runs short: 5 before 4's page-quality check, which goes before the offline part of 4. Never cut: the core's tests, saved-state validation, the deploy.
+Slice 1 stays small by keeping to what an evening needs; the order of 2 to 6 can change after Dan has used the prototype. Cut order if time runs short: 6, then the offline part of 5, then 3. Never cut: the core's tests, saved-state validation, the deploy.
 
-## 10. Open questions (for Dan)
+## 10. Decisions and open questions
 
-Each has a default so the work isn't blocked; the default is what the spec above says.
+### Decided with Dan (2026-12-22)
+- **Circled person:** asked the same way as anyone, Up, Circle or Left, when their turn in the queue comes; no special skipping (§5).
+- **Undo:** yes, last game, from the menu (§5).
+- **Winner gives up the table:** a checkbox on the winner question, since it is rare (§2, §5). Check the reading below.
+- **Leaving or replacing a player mid-game:** doesn't happen; the game is just finished.
+- **Who breaks game 1:** the first name on the list.
+- **UI layer:** Lit from slice 1, as long as it doesn't slow the prototype (ADR 0003).
+- **Name:** rack-clock stays; the Pages URL is `https://djwirz.github.io/rack-clock/`.
+- **Demo media:** the repo should look good and show the app with GIFs of a standard game and screenshots of each area, regenerated as the app changes (ADR 0006).
+- **Priority:** fast prototype first, then factor out into parts-bin.
 
-1. **Circled and still away at the next Finish game:** skipped silently, stays circled (default), or asked again? Shaping said a returning circled person is first for the next game; it did not say what happens if they're not back.
+### Open (each has a default, used above)
+1. **Check: "gives up the table".** Read as: the winner's win counts, but the winner goes to the back of the line and the loser stays on and breaks. If it means only that the loser breaks and both stay on, say so; it changes one rule.
 2. **Loser alone in line:** automatic rematch (default), or ask them anyway?
-3. **Mis-taps.** Choosing the wrong winner is likely at a table. Options: an *undo last game* in the menu (recommended; the core's state makes it cheap), a confirm step on every finish, or neither.
-4. **Remove or replace a player who is mid-game** (someone has to leave while playing): not covered by the decisions. Suggested: tap their ball when the shot clock is off, or a menu action. Needs a decision before slice 2.
-5. **Initials rules:** one to three letters, duplicates allowed (default), or must be unique tonight?
-6. **Shot clock at zero:** stays empty and red, nothing else (default); or a beep, or a nudge? Tapping the opponent's ball ends your turn (default), or is there a separate "end turn"?
-7. **Suit choice:** is "suit" here solids/stripes (assumed)? Who answers, and how: tap the half that has solids (default)? Does the prompt appear on its own after the break, or sit as a button until someone taps it (default: a button on the table, no auto pop-up, so it never covers a shot)? Should the shot clock's first ring wait until the suit is chosen?
-7b. **Who breaks game 1:** the left player (default), or a lag, or a coin-flip button?
-8. **UI layer:** plain TypeScript for the prototype and Lit later, or Lit from slice 1 so pieces move to parts-bin unchanged? Recommended: Lit from slice 1, since the factor-out is the stated goal. Not settled in ADR 0003.
-9. **Name and URL.** The deploy URL carries the repo name (ADR 0005). Rename before slice 1, or accept it?
-10. **Observability.** No analytics (default), or a privacy-friendly counter to see whether strangers use it?
-11. **Which phones** are the test devices (iOS Safari, Android Chrome, both)? Wake lock and audio differ.
-12. **Licence:** MIT, copied from token-keeper (default).
-13. **Branch protection and CI checks.** Same rules as token-keeper's ruleset, set up in slice 1 after the repo exists.
+3. **Undo depth:** one level, the last finish (default), or several?
+4. **Initials rules:** one to three letters, duplicates allowed (default), or must be unique tonight?
+5. **Shot clock at zero:** stays empty and red, nothing else (default); or a beep, or a nudge? Tapping the opponent's ball ends your turn (default), or is there a separate "end turn"?
+6. **Suit choice:** "suit" is read as solids/stripes. A "who has solids?" button on the table, answered by tapping the half that has solids (default); no automatic pop-up, so it never covers a shot. Should the shot clock's first ring wait until the suit is chosen? A mis-pick can be swapped until the game ends.
+7. **Observability.** No analytics (default), or a privacy-friendly counter to see whether strangers use it?
+8. **Test phones:** iOS Safari, Android Chrome, both? Wake lock and audio differ.
+9. **Licence:** MIT, copied from token-keeper (default).
+10. **Demo media format.** GIFs of a standard game in the README (default), plus still screenshots of the table, the finish flow, the suit choice, the menu and the queue sheet. Is a short MP4 for sharing in chat also wanted, since GIFs are large and phones in group chats often prefer video?

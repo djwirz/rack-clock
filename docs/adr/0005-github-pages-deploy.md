@@ -19,7 +19,7 @@ GitHub Pages, deployed by a workflow on every push to `main`, after the CI check
 No account, no secret, no cost, and it matches parts-bin. Missing per-PR previews are acceptable: the review surface is the checks and, for look-and-feel, Dan's own phone on the deployed build.
 
 ## Consequences
-- The URL carries the repo name. If "rack-clock" is renamed, rename before the first deploy, or the URL and Vite base change (open question, spec §10).
+- The URL carries the repo name. Dan confirmed the name rack-clock; if it is ever renamed, the URL and Vite's base path change with it.
 - A service worker (slice 4) must be scoped to the base path, and a new deploy must update it without trapping a phone on an old build.
 - No server also means no server-side headers to tune; a content-security policy is set with a meta tag.
 - Revisit if per-PR previews or a custom domain become worth an account and a token.
