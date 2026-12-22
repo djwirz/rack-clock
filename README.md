@@ -12,7 +12,7 @@ A phone in landscape, laid out like a chess clock, with a winner-stays-on queue.
 
 </div>
 
-> **Status:** slice 1, the playable prototype, is built: the table, the queue, break and suit choice, finish game with Up, Circle and Left, tonight's records and a game clock, saved on the phone. It deploys to <https://djwirz.github.io/rack-clock/> when merged. Undo, the shot clock and the rest follow. Screenshots and GIFs of a standard game will appear here once the prototype is deployed, and a script regenerates them as the app changes ([ADR 0006](docs/adr/0006-demo-media-generated-by-script.md)). "rack-clock" is the name.
+> **Status:** slice 1, the playable prototype, is built: the table, the queue, break and suit choice, finish game with Up, Circle and Left, tonight's records and a game clock, saved on the phone. It deploys to <https://djwirz.github.io/rack-clock/> when merged. Undo and a winner who leaves are in slice 2; the shot clock and the rest follow. Screenshots and GIFs of a standard game will appear here once the prototype is deployed, and a script regenerates them as the app changes ([ADR 0006](docs/adr/0006-demo-media-generated-by-script.md)). "rack-clock" is the name.
 
 ## What it does
 
@@ -67,9 +67,9 @@ Prototype first, then move the reusable parts into parts-bin.
 
 | # | Slice | |
 |---|---|---|
-| 1 | Playable prototype, deployed | built, in review |
-| 2 | Rules complete: undo, a winner who leaves, property tests | next |
-| 3 | Demo media: scripted GIFs and screenshots | |
+| 1 | Playable prototype, deployed | done |
+| 2 | Rules complete: undo, a winner who leaves, property tests | built, in review |
+| 3 | Demo media: scripted GIFs and screenshots | next |
 | 4 | Menu and clocks: shot-clock ring, beep, keep awake | |
 | 5 | Installable, offline, checked | |
 | 6 | Case study and polish | |

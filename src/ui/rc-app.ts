@@ -27,12 +27,16 @@ export class RcApp extends LitElement {
     sheet: { state: true },
     loserBack: { state: true },
     confirmNew: { state: true },
+    confirmUndo: { state: true },
+    winnerLeaves: { state: true },
   };
   declare state: SessionState;
   declare now: number;
   declare sheet: Sheet;
   declare loserBack: boolean;
   declare confirmNew: boolean;
+  declare confirmUndo: boolean;
+  declare winnerLeaves: boolean;
 
   #timer: number | undefined;
 
@@ -43,6 +47,8 @@ export class RcApp extends LitElement {
     this.sheet = null;
     this.loserBack = true;
     this.confirmNew = false;
+    this.confirmUndo = false;
+    this.winnerLeaves = false;
   }
 
   static override styles = [
@@ -337,22 +343,40 @@ export class RcApp extends LitElement {
                       type: 'finishWinner',
                       winnerId: p.id,
                       loserBack: this.loserBack,
+                      winnerLeaves: this.winnerLeaves,
                     });
+                    // The boxes are for this game only.
+                    this.loserBack = true;
+                    this.winnerLeaves = false;
                   }}
                 >
                   ${p.name}
                 </button>`,
             )}
           </div>
+          ${
+            this.winnerLeaves
+              ? nothing
+              : html`<label class="check">
+                  <input
+                    type="checkbox"
+                    .checked=${this.loserBack}
+                    @change=${(e: Event) => {
+                      this.loserBack = (e.target as HTMLInputElement).checked;
+                    }}
+                  />
+                  Loser is back in line
+                </label>`
+          }
           <label class="check">
             <input
               type="checkbox"
-              .checked=${this.loserBack}
+              .checked=${this.winnerLeaves}
               @change=${(e: Event) => {
-                this.loserBack = (e.target as HTMLInputElement).checked;
+                this.winnerLeaves = (e.target as HTMLInputElement).checked;
               }}
             />
-            Loser is back in line
+            Winner leaves
           </label>
           <button
             class="btn quiet"
@@ -429,41 +453,74 @@ export class RcApp extends LitElement {
     const close = () => {
       this.sheet = null;
       this.confirmNew = false;
+      this.confirmUndo = false;
     };
+    const before = this.state.previous;
+    let body: TemplateResult;
+    if (this.confirmNew) {
+      body = html`<p class="note">This clears tonight's games and the line. It can't be undone.</p>
+        <button
+          class="btn primary"
+          @click=${() => {
+            clear(localStorage);
+            this.state = load(localStorage);
+            close();
+          }}
+        >
+          Yes, start a new session
+        </button>
+        <button
+          class="btn quiet"
+          @click=${() => {
+            this.confirmNew = false;
+          }}
+        >
+          Keep this session
+        </button>`;
+    } else if (this.confirmUndo && before !== null) {
+      body = html`<p class="note">
+          Put the table back as it was before game ${String(before.number)} finished? The result is
+          taken out of tonight's record.
+        </p>
+        <button
+          class="btn primary"
+          @click=${() => {
+            this.#dispatch({ type: 'undo' });
+            close();
+          }}
+        >
+          Yes, undo it
+        </button>
+        <button
+          class="btn quiet"
+          @click=${() => {
+            this.confirmUndo = false;
+          }}
+        >
+          Keep it
+        </button>`;
+    } else {
+      body = html`<button
+          class="btn"
+          ?disabled=${before === null}
+          @click=${() => {
+            this.confirmUndo = true;
+          }}
+        >
+          Undo last game
+        </button>
+        <button
+          class="btn"
+          @click=${() => {
+            this.confirmNew = true;
+          }}
+        >
+          New session
+        </button>
+        <button class="btn quiet" @click=${close}>Close</button>`;
+    }
     return html`<rc-sheet heading="Menu" @sheet-close=${close}>
-      <div class="col">
-        ${
-          this.confirmNew
-            ? html`<p class="note">This clears tonight's games and the line. It can't be undone.</p>
-                <button
-                  class="btn primary"
-                  @click=${() => {
-                    clear(localStorage);
-                    this.state = load(localStorage);
-                    close();
-                  }}
-                >
-                  Yes, start a new session
-                </button>
-                <button
-                  class="btn quiet"
-                  @click=${() => {
-                    this.confirmNew = false;
-                  }}
-                >
-                  Keep this session
-                </button>`
-            : html`<button
-                  class="btn"
-                  @click=${() => {
-                    this.confirmNew = true;
-                  }}
-                >
-                  New session
-                </button>
-                <button class="btn quiet" @click=${close}>Close</button>`
-        }
-      </div>
+      <div class="col">${body}</div>
     </rc-sheet>`;
   }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newSession, reduce } from './reduce.ts';
+import { racks } from './stats.ts';
 import { add, decide, finish, run, table } from './testing.ts';
 
 const status = (s: ReturnType<typeof table>, id: string) =>
@@ -83,7 +84,9 @@ describe('finish game', () => {
 
   it('records the result, sends the loser to the back and asks the front of the line', () => {
     const s = run(finish('a'), table('a', 'b', 'c', 'd'));
-    expect(s.results).toEqual([{ number: 1, winnerId: 'a', loserId: 'b', durationMs: 9000 }]);
+    expect(s.results).toEqual([
+      { number: 1, winnerId: 'a', loserId: 'b', durationMs: 9000, winnerLeft: false },
+    ]);
     expect(s.queue).toEqual(['c', 'd', 'b']);
     expect(s.right).toBeNull();
     expect(s.left).toBe('a');
@@ -274,5 +277,120 @@ describe('purity', () => {
     reduce(s, { type: 'finishOpen' }, 5000);
     expect(s).toEqual(copy);
     expect(newSession()).toEqual(newSession());
+  });
+});
+
+describe('winner leaves', () => {
+  const leave = (winnerId: string) => [
+    { type: 'finishOpen' } as const,
+    { type: 'finishWinner', winnerId, loserBack: true, winnerLeaves: true } as const,
+  ];
+
+  it('counts the win, removes the winner, and the loser stays on and breaks', () => {
+    const s = run(leave('a'), table('a', 'b', 'c'));
+    expect(s.results[0]).toMatchObject({ winnerId: 'a', loserId: 'b', winnerLeft: true });
+    expect(status(s, 'a')).toBe('gone');
+    expect(s.left).toBeNull();
+    expect(s.right).toBe('b');
+    expect(s.breaker).toBe('b');
+    expect(s.queue).toEqual(['c']);
+    expect(s.asking).toBe('c');
+    expect(s.phase).toBe('choosingNext');
+  });
+
+  it('fills the empty half from the line, with the stayer breaking', () => {
+    const s = run([...leave('b'), decide('c', 'up')], table('a', 'b', 'c', 'd'));
+    expect(s.left).toBe('a');
+    expect(s.right).toBe('c');
+    expect(s.breaker).toBe('a');
+    expect(s.number).toBe(2);
+    expect(s.queue).toEqual(['d']);
+  });
+
+  it('does not put the loser in the line, whatever the other box says', () => {
+    const s = run(leave('a'), table('a', 'b', 'c'));
+    expect(s.queue).not.toContain('b');
+  });
+
+  it('waits when nobody is in line, and the next person added is up at once', () => {
+    const waiting = run(leave('a'), table('a', 'b'));
+    expect(waiting.phase).toBe('waiting');
+    expect(waiting.right).toBe('b');
+    const s = run([add('z')], waiting);
+    expect(s.left).toBe('z');
+    expect(s.breaker).toBe('b');
+    expect(s.phase).toBe('break');
+  });
+
+  it('keeps the win in racks and streaks', () => {
+    const s = run(leave('a'), table('a', 'b', 'c'));
+    expect(racks(s, 'a')).toBe(1);
+  });
+});
+
+describe('undo', () => {
+  it('does nothing when there is nothing to undo', () => {
+    const s = table('a', 'b', 'c');
+    expect(reduce(s, { type: 'undo' }, 9000)).toBe(s);
+  });
+
+  it('puts the table back as it was before Finish game, including the break and the clock', () => {
+    const before = run([{ type: 'chooseSuit', solidsId: 'a' }], table('a', 'b', 'c', 'd'));
+    const s = run([...finish('b'), decide('c', 'up'), { type: 'undo' }], before);
+    expect(s).toEqual({ ...before, previous: null });
+    expect(s.startedAt).toBe(before.startedAt);
+  });
+
+  it('undoes a game where the winner left', () => {
+    const before = table('a', 'b', 'c');
+    const s = run(
+      [
+        { type: 'finishOpen' },
+        { type: 'finishWinner', winnerId: 'a', loserBack: true, winnerLeaves: true },
+        { type: 'undo' },
+      ],
+      before,
+    );
+    expect(s).toEqual({ ...before, previous: null });
+  });
+
+  it('is one level: a second undo does nothing', () => {
+    const once = run([...finish('a'), { type: 'undo' }], table('a', 'b', 'c'));
+    expect(reduce(once, { type: 'undo' }, 9000)).toBe(once);
+  });
+
+  it('can be pressed while the line is waiting for a player', () => {
+    const before = table('a', 'b');
+    const dry = run(finish('a', false), before);
+    expect(dry.phase).toBe('waiting');
+    expect(run([{ type: 'undo' }], dry)).toEqual({ ...before, previous: null });
+  });
+
+  it('keeps a name added after the finish, at the back of the line', () => {
+    const before = table('a', 'b', 'c');
+    const s = run([...finish('a'), add('z'), { type: 'undo' }], before);
+    expect(s.queue).toEqual(['c', 'z']);
+    expect(status(s, 'z')).toBe('waiting');
+    expect(s.left).toBe('a');
+    expect(s.right).toBe('b');
+  });
+
+  it('keeps a rename made after the finish', () => {
+    const before = table('a', 'b', 'c');
+    const s = run(
+      [...finish('a'), { type: 'editPlayer', id: 'c', name: 'Cy' }, { type: 'undo' }],
+      before,
+    );
+    expect(s.players.find((p) => p.id === 'c')?.name).toBe('Cy');
+  });
+
+  it('does not bring back someone added and removed since', () => {
+    const before = table('a', 'b', 'c');
+    const s = run(
+      [...finish('a'), add('z'), { type: 'removePlayer', id: 'z' }, { type: 'undo' }],
+      before,
+    );
+    expect(s.queue).toEqual(['c']);
+    expect(status(s, 'z')).toBe('gone');
   });
 });

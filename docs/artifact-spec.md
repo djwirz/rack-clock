@@ -27,6 +27,7 @@ This list is a result of the design, not a target for it. No skills score gates 
 - **Nice to have:**
   - Installable and works offline.
   - A short case study of how it was built.
+- **Later, not planned:** rounds and other stats the shot clock makes possible (spec §11).
 - **Non-goals (on purpose):**
   - Accounts, a server, sync between phones or shareable session links.
   - All-time records or anything that carries over between sessions.

@@ -132,7 +132,7 @@ Mockups were drawn in the shaping chat and are not in the repo; slice 1 turns th
 
 0. **This PR:** artifact spec, spec, ADRs 0001 to 0006, mockups, scaffolding (CLAUDE.md, README, PR template, `.gitignore`, gitleaks config). No code.
 1. **Playable prototype, deployed.** *(Built in the slice 1 PR; the walk lives in `src/core/reduce.ts`, not a separate `walk.ts`.)* Vite, TypeScript, Lit (ADR 0003). The core with tests for the main flow: add people, break, suit choice, finish game with Up, Circle and Left, circled return, derived racks, head-to-head and streak. Table screen, queue strip, add/edit sheet with recent initials, game clock, `localStorage` save and load. Minimal CI (lint, types, tests, build, gitleaks) and deploy to GitHub Pages. Branch protection for `main` once the repo exists. *Done when* Dan runs a real evening on the deployed URL.
-2. **Rules complete and hardened.** Undo last game, winner leaves, property tests on random event sequences, validation of saved state, the remaining edge cases in §5.
+2. **Rules complete and hardened.** Undo last game, winner leaves, property tests on random event sequences, validation of saved state, the remaining edge cases in §5. *(Built in the slice 2 PR. Undo restores the table from before Finish game and keeps people added or renamed since.)*
 3. **Demo media.** A scripted "standard game" run (fixed clock, fixed initials) that records the screenshots and the GIFs the README shows; `pnpm media` regenerates them; CI runs the script on every PR so it can't rot, and a PR that changes the look commits fresh media (PR template checkbox). See ADR 0006.
 4. **Menu and clocks.** Settings, shot-clock ring, 10-second beep, keep awake, New session, build id. Audio unlock and wake-lock fallbacks. Media refreshed.
 5. **Installable, offline, checked.** Manifest and service worker (update-safe), portrait "turn your phone" screen, accessibility pass, end-to-end test on a phone viewport (it can share the media script), page-quality check in CI, size budget.
@@ -166,3 +166,9 @@ Slice 1 stays small by keeping to what an evening needs; the order of 2 to 6 can
 1. **Tapping the ball to choose the suit.** Tap the half of the player who has solids (default). Does the shot clock's first ring wait until the suit is chosen? Tapping a ball does two jobs when the shot clock is on (start a ring) and during the break (choose a suit); the break phase is the only time the second applies, so they shouldn't clash, but this is worth trying on a phone.
 
 Everything else raised so far is decided above.
+
+## 11. Later, not planned
+
+Noted so it isn't lost; nothing here is designed or built, and none of it comes before slices 3 to 5.
+
+- **Rounds and shot-clock stats.** With the shot clock running, the app knows when each turn starts and ends. That would let it count rounds (each player's turn) in a game and derive stats from them: shots per game, average and longest turn, time per rack, how often the ring ran out. It needs a data model for turns, which does not exist yet; the shot clock itself is slice 4.

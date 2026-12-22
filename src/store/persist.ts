@@ -42,17 +42,22 @@ function parseResults(x: unknown, ids: ReadonlySet<string>): Result[] | null {
   const out: Result[] = [];
   for (const item of x as unknown[]) {
     if (!isObj(item)) return null;
-    const { number, winnerId, loserId, durationMs } = item;
-    if (!isNum(number) || !isNum(durationMs)) return null;
+    const { number, winnerId, loserId, durationMs, winnerLeft = false } = item;
+    if (!isNum(number) || !isNum(durationMs) || typeof winnerLeft !== 'boolean') return null;
     if (typeof winnerId !== 'string' || typeof loserId !== 'string') return null;
     if (!ids.has(winnerId) || !ids.has(loserId)) return null;
-    out.push({ number, winnerId, loserId, durationMs });
+    out.push({ number, winnerId, loserId, durationMs, winnerLeft });
   }
   return out;
 }
 
 /** Turn untrusted data into a session, or null if it is not a consistent one. */
 export function parseSession(x: unknown): SessionState | null {
+  return parse(x, true);
+}
+
+/** `allowPrevious` is false inside a snapshot: undo is one level deep. */
+function parse(x: unknown, allowPrevious: boolean): SessionState | null {
   if (!isObj(x) || x.v !== 1) return null;
   const players = parsePlayers(x.players);
   if (players === null) return null;
@@ -106,6 +111,14 @@ export function parseSession(x: unknown): SessionState | null {
     return null;
   }
 
+  // Saves from before undo existed have no `previous`.
+  let previous: SessionState | null = null;
+  if (x.previous !== undefined && x.previous !== null) {
+    if (!allowPrevious) return null;
+    previous = parse(x.previous, false);
+    if (previous === null) return null;
+  }
+
   return {
     v: 1,
     players,
@@ -120,6 +133,7 @@ export function parseSession(x: unknown): SessionState | null {
     solids,
     asking,
     results,
+    previous,
   };
 }
 
