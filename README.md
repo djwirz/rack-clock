@@ -68,7 +68,7 @@ Prototype first, then move the reusable parts into parts-bin.
 | # | Slice | |
 |---|---|---|
 | 1 | Playable prototype, deployed | next |
-| 2 | Rules complete: undo, giving up the table, property tests | |
+| 2 | Rules complete: undo, a winner who leaves, property tests | |
 | 3 | Demo media: scripted GIFs and screenshots | |
 | 4 | Menu and clocks: shot-clock ring, beep, keep awake | |
 | 5 | Installable, offline, checked | |
