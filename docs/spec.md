@@ -173,6 +173,7 @@ Everything else raised so far is decided above.
 
 ## 11. Later, not planned
 
-Noted so it isn't lost; nothing here is designed or built, and none of it comes before slices 3 to 5.
+Noted so it isn't lost; nothing here is designed or built, and none of it comes before slice 8 (parts-bin), and the first item below comes after it.
 
 - **Rounds and shot-clock stats.** With the shot clock running, the app knows when each turn starts and ends. That would let it count rounds (each player's turn) in a game and derive stats from them: shots per game, average and longest turn, time per rack, how often the ring ran out. It needs a data model for turns, which does not exist yet; the shot clock itself is slice 5.
+- **A server, and a session for the venue.** Dan's idea: a small server so a session can belong to a place (a venue like the joynt, say) instead of to one phone, and a QR code at the table gets everyone on. That would allow live sync and watching a game, and it reverses ADR 0002, so it needs a new ADR first: where it runs (free tier, ADR 0005), who may join, what is stored and for how long, and what happens when the network drops at the table. Moving a session in a link (ADR 0007) is the no-server step before it. Dan: after the components move into parts-bin (slice 8).
