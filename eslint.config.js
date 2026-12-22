@@ -3,7 +3,16 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'node_modules/', 'coverage/', 'scripts/*.d.ts'] },
+  {
+    ignores: [
+      'dist/',
+      'node_modules/',
+      'coverage/',
+      'playwright-report/',
+      'test-results/',
+      'scripts/*.d.ts',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -11,7 +20,8 @@ export default tseslint.config(
       globals: { ...globals.node },
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['eslint.config.js', 'scripts/*.ts'],
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 24,
+          allowDefaultProject: ['eslint.config.js', 'scripts/*.ts', 'e2e/*.ts'],
           defaultProject: 'tsconfig.scripts.json',
         },
         tsconfigRootDir: import.meta.dirname,
@@ -40,6 +50,10 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ['sw/*.js'],
+    languageOptions: { globals: { ...globals.serviceworker, __FILES__: 'readonly' } },
   },
   { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked },
 );

@@ -24,6 +24,15 @@ export class RcSheet extends LitElement {
   static override styles = [
     buttons,
     css`
+      .panel:focus {
+        outline: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
       .backdrop {
         position: fixed;
         inset: 0;
@@ -83,12 +92,27 @@ export class RcSheet extends LitElement {
     `,
   ];
 
+  /** What had focus before the sheet opened; it gets focus back when the sheet closes. */
+  #returnTo: HTMLElement | null = null;
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this.#returnTo = deepActive();
     this.addEventListener('keydown', this.#onKey);
+  }
+  override firstUpdated(): void {
+    // Move focus into the dialog, unless a field inside it already asked for it (autofocus).
+    if (deepActive() === this.#returnTo || deepActive() === document.body) {
+      this.renderRoot.querySelector<HTMLElement>('.panel')?.focus({ preventScroll: true });
+    }
   }
   override disconnectedCallback(): void {
     this.removeEventListener('keydown', this.#onKey);
+    const back = this.#returnTo;
+    // Later, not now: closing from an Enter keypress would otherwise click the button we focus.
+    setTimeout(() => {
+      if (back?.isConnected === true) back.focus({ preventScroll: true });
+    }, 0);
     super.disconnectedCallback();
   }
   #onKey = (e: KeyboardEvent): void => {
@@ -106,11 +130,19 @@ export class RcSheet extends LitElement {
         if (e.target === e.currentTarget) this.#close();
       }}
     >
-      <div class="panel" role="dialog" aria-modal="true" aria-label=${this.heading}>
+      <div class="panel" role="dialog" aria-modal="true" aria-label=${this.heading} tabindex="-1">
         <h2>${this.heading}</h2>
         <slot></slot>
       </div>
     </div>`;
   }
 }
+
+/** The focused element, looking through shadow roots. */
+function deepActive(): HTMLElement | null {
+  let el: Element | null = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el instanceof HTMLElement ? el : null;
+}
+
 customElements.define('rc-sheet', RcSheet);

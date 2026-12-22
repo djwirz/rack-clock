@@ -101,6 +101,12 @@ export class RcMenu extends LitElement {
         line-height: 1.35;
         margin: 0;
       }
+      .install {
+        margin: 12px 0 0;
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--dim);
+      }
       .build {
         margin-top: 10px;
         color: var(--dim);
@@ -299,7 +305,16 @@ export class RcMenu extends LitElement {
           </button>
         </div>
       </div>
+      ${installed() ? nothing : html`<p class="install">For full screen and offline use, add this page to your Home Screen (Share, then Add to Home Screen). The Home Screen copy keeps its own session; use Move session to carry one across.</p>`}
       <div class="build">rack-clock · build ${this.build}</div>`;
   }
 }
+/** Running from the Home Screen: full screen, so no need to suggest adding it. */
+function installed(): boolean {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
 customElements.define('rc-menu', RcMenu);
