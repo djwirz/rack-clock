@@ -1,0 +1,86 @@
+<div align="center">
+
+# 🎱 rack-clock
+
+**A scoreboard for 8-ball you prop on the pool rail.**<br>
+A phone in landscape, laid out like a chess clock, with a winner-stays-on queue.
+
+![status: prototype in planning](https://img.shields.io/badge/status-planning-2a8a57)
+![no backend](https://img.shields.io/badge/backend-none-143d29)
+![license: MIT](https://img.shields.io/badge/license-MIT-1f5c3a)
+![built with Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-0c1310)
+
+</div>
+
+> **Status:** planning. PR #1 holds the design; no code yet. Screenshots and GIFs of a standard game will appear here once the prototype is deployed, and a script regenerates them as the app changes ([ADR 0006](docs/adr/0006-demo-media-generated-by-script.md)). "rack-clock" is the name.
+
+## What it does
+
+Open the site on a phone, prop it on the rail, and play.
+
+| | |
+|---|---|
+| **Two halves** | One per player: a green ball with their initials on it, tonight's racks, and a small "won 2 in a row". |
+| **The middle** | Game number, the game clock (it runs by itself), and tonight's head-to-head. |
+| **The queue** | A forest-green strip along the bottom: initials chips for who's next. Tap one to edit, tap **+** to add. Recently used initials are offered as chips. |
+| **Break and suit** | The winner holds the table and breaks. The same screen shows who breaks; tap the player who has solids and the balls turn solid and striped. The table then stays quiet until the game ends. |
+| **Finish game** | Who won? The loser goes to the back of the line. Tick a box if the loser isn't staying. Then the next person is asked: **Up** (plays now), **Circle** (keeps their place, the next person plays), or **Left** (removed). |
+| **Undo** | A wrong winner is one tap to take back. |
+| **Shot clock** | Off by default. When on, a plain ring around the active player's ball; tap your ball to start it. Optional 10-second beep. |
+
+Everything stays on the phone. No accounts, no server, nothing carries over; tonight's records are tonight's. Anyone can open the site and start their own session. 8-ball only.
+
+## How a game flows
+
+```mermaid
+flowchart LR
+    A([Game on]) --> B[Winner breaks]
+    B --> C[Pick who has solids]
+    C --> D[Play. The game clock runs]
+    D --> E{Finish game}
+    E --> F[Who won?]
+    F --> G[Loser goes to the back of the line]
+    G --> H{Next in line?}
+    H -->|Up| I([Next game starts])
+    H -->|Circle| H2[Keeps their place] --> H
+    H -->|Left| H3[Removed] --> H
+    I --> B
+```
+
+## How it's built
+
+A static TypeScript site: no backend, state in the phone's `localStorage`, deployed on GitHub Pages. Python isn't needed, and [the spec says why](docs/spec.md#4-stack-and-why-not-python). The queue and finish-game rules are a pure core with no browser code in it, tested directly; the UI is a thin layer of web components over it, which is also what makes moving the reusable pieces into [parts-bin](https://github.com/djwirz/parts-bin) a move, not a rewrite.
+
+```mermaid
+flowchart TB
+    UI["src/ui — Lit components<br/>render state, send events"]
+    CORE["src/core — pure TypeScript<br/>queue, finish game, clocks, stats"]
+    STORE["src/store — save and load one JSON document<br/>in localStorage, validated"]
+    UI -->|events| CORE
+    CORE -->|state| UI
+    CORE <--> STORE
+```
+
+## Where it's going
+
+Prototype first, then move the reusable parts into parts-bin.
+
+| # | Slice | |
+|---|---|---|
+| 1 | Playable prototype, deployed | next |
+| 2 | Rules complete: undo, giving up the table, property tests | |
+| 3 | Demo media: scripted GIFs and screenshots | |
+| 4 | Menu and clocks: shot-clock ring, beep, keep awake | |
+| 5 | Installable, offline, checked | |
+| 6 | Case study and polish | |
+| 7 | Factor reusable pieces out into parts-bin | |
+
+## Read more
+
+- [Spec](docs/spec.md): the rules in detail, phone realities, slice plan and open questions
+- [Artifact spec](docs/artifact-spec.md)
+- [Decisions](docs/adr/): ADRs 0001 to 0006
+
+Built with [Claude Code](https://claude.com/claude-code), in the open: each PR says how AI was used and what it got wrong.
+
+[MIT license](LICENSE)

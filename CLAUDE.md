@@ -1,0 +1,31 @@
+# rack-clock: instructions for Claude
+
+A phone-on-the-rail scoreboard for 8-ball, laid out like a chess clock: one half per player, a queue strip along the bottom, tonight's racks and head-to-head, an optional shot-clock ring. A static web app; no backend; each session lives on the phone that started it. Use they/them for Dan. "rack-clock" is a working name; Dan may rename it.
+
+## Status
+Planning only: PR #1 holds the spec, the artifact spec and ADRs 0001 to 0006. No code yet. Read `docs/spec.md` first (slice plan in §9, decisions and open questions in §10).
+
+## How we work
+- Pull requests only; never push to `main`. Merged PRs are the project's record.
+- Spec first, then one thin end-to-end slice per PR. Start each slice in plan mode.
+- Every decision that would be expensive to reverse gets an ADR in `docs/adr/` (format: ADR 0001). Don't decide quietly in code. ADRs are `Accepted` in the PR that adds them; supersede, never rewrite.
+- When the spec and the code disagree, stop and ask; update the spec in the same PR if the decision changes.
+- Ask before settling a shape: the open questions in `docs/spec.md` §10 are Dan's to answer, not yours to guess. Never settle a game-rule question (queue, circle, finish) by analogy to another app; ask.
+- Prototype first, factor out later: build the playable version quickly, then move reusable pieces into `~/projects/parts-bin` as its own briefs and PRs (slice 7). Keep that move cheap now.
+- Built with Claude Code in the open. Every PR has a "How AI was used" section, for the case study: what Claude did and anything it got wrong that Dan caught. Mistakes go under "What went wrong" in the case study without blaming the AI.
+
+- Priority is a fast, playable prototype first. Don't build offline support, polish or parts-bin extraction ahead of the slice that owns it.
+- The README shows the app with generated GIFs and screenshots (ADR 0006). When a PR changes how the app looks, regenerate the media (`pnpm media`, once it exists) and commit it.
+
+## Architecture rules
+- `src/core/` is pure TypeScript: no DOM, no `Date.now()`, no `localStorage`, no randomness. Time and ids come in as arguments. Its tsconfig leaves out the DOM types so a slip fails the typecheck (ADR 0004).
+- `src/ui/` renders core state and sends events to the core. No game rules in the UI.
+- No backend, no accounts, no analytics, no network calls at run time (ADR 0002).
+
+## Constraints
+- Never employer code, data or names beyond what's public. Synthetic data only; the app holds only initials typed on the phone.
+- Free tiers first; nothing here should cost money (ADR 0005).
+- Secrets never in the repo, logs or PR text. There should be none.
+- Target depth: deployed, tests and CI, ADRs, observability (what that means with no server: spec §8).
+- Numbers in docs: honest estimates in words, never false precision.
+- Write only inside this repo. Never edit `~/projects/ai-era-job-kit` or `~/projects/documents`.
