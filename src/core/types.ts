@@ -24,6 +24,8 @@ export interface Result {
   readonly winnerId: PlayerId;
   readonly loserId: PlayerId;
   readonly durationMs: number;
+  /** The winner left on the win: the win counts, and the loser stayed on. */
+  readonly winnerLeft: boolean;
 }
 
 export interface SessionState {
@@ -45,6 +47,8 @@ export interface SessionState {
   /** In `choosingNext`: the person being asked Up, Circle or Left. */
   readonly asking: PlayerId | null;
   readonly results: readonly Result[];
+  /** The table as it was before the last finished game (one level of undo); null if none. */
+  readonly previous: SessionState | null;
 }
 
 export type Choice = 'up' | 'circle' | 'left';
@@ -56,7 +60,14 @@ export type SessionEvent =
   | { readonly type: 'chooseSuit'; readonly solidsId: PlayerId }
   | { readonly type: 'finishOpen' }
   | { readonly type: 'finishCancel' }
-  | { readonly type: 'finishWinner'; readonly winnerId: PlayerId; readonly loserBack: boolean }
+  | {
+      readonly type: 'finishWinner';
+      readonly winnerId: PlayerId;
+      readonly loserBack: boolean;
+      /** The winner leaves instead of staying on; the loser stays and breaks. */
+      readonly winnerLeaves?: boolean;
+    }
+  | { readonly type: 'undo' }
   | { readonly type: 'decide'; readonly playerId: PlayerId; readonly choice: Choice }
   | { readonly type: 'returnFromCircle'; readonly id: PlayerId };
 

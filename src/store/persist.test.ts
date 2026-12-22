@@ -27,6 +27,14 @@ const states = {
   choosingNext: run(finish('a'), table('a', 'b', 'c', 'd')),
   circled: run([...finish('a'), decide('c', 'circle')], table('a', 'b', 'c', 'd')),
   dry: run([...finish('a', false)], table('a', 'b')),
+  undoable: run([...finish('a'), decide('c', 'up')], table('a', 'b', 'c', 'd')),
+  winnerLeft: run(
+    [
+      { type: 'finishOpen' },
+      { type: 'finishWinner', winnerId: 'a', loserBack: true, winnerLeaves: true },
+    ],
+    table('a', 'b', 'c'),
+  ),
 };
 
 describe('save and load', () => {
@@ -124,4 +132,37 @@ describe('parseSession rejects inconsistent data', () => {
       expect(parseSession(copy)).toBeNull();
     });
   }
+});
+
+describe('older and nested saves', () => {
+  it('loads a save from before undo existed, with no previous and no winnerLeft', () => {
+    const old = JSON.parse(JSON.stringify(states.undoable)) as Record<string, unknown>;
+    delete old.previous;
+    for (const r of old.results as Record<string, unknown>[]) delete r.winnerLeft;
+    const parsed = parseSession(old);
+    expect(parsed?.previous).toBeNull();
+    expect(parsed?.results[0]?.winnerLeft).toBe(false);
+  });
+
+  it('keeps a snapshot, and rejects one that holds another snapshot', () => {
+    expect(parseSession(JSON.parse(JSON.stringify(states.undoable)))?.previous).not.toBeNull();
+    const nested = JSON.parse(JSON.stringify(states.undoable)) as {
+      previous: Record<string, unknown>;
+    };
+    nested.previous.previous = JSON.parse(JSON.stringify(states.onTable));
+    expect(parseSession(nested)).toBeNull();
+  });
+
+  it('rejects a broken snapshot and a non-boolean winnerLeft', () => {
+    const bad = JSON.parse(JSON.stringify(states.undoable)) as {
+      previous: Record<string, unknown>;
+    };
+    bad.previous.phase = 'dancing';
+    expect(parseSession(bad)).toBeNull();
+    const bad2 = JSON.parse(JSON.stringify(states.undoable)) as {
+      results: Record<string, unknown>[];
+    };
+    if (bad2.results[0] !== undefined) bad2.results[0].winnerLeft = 'yes';
+    expect(parseSession(bad2)).toBeNull();
+  });
 });

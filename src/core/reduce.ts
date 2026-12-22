@@ -1,5 +1,13 @@
 import { MAX_NAME_LENGTH } from './types.ts';
-import type { Player, PlayerId, PlayerStatus, SessionEvent, SessionState, Side } from './types.ts';
+import type {
+  Player,
+  PlayerId,
+  PlayerStatus,
+  Result,
+  SessionEvent,
+  SessionState,
+  Side,
+} from './types.ts';
 
 export function newSession(): SessionState {
   return {
@@ -16,6 +24,7 @@ export function newSession(): SessionState {
     solids: null,
     asking: null,
     results: [],
+    previous: null,
   };
 }
 
@@ -129,6 +138,7 @@ function finishWinner(
   state: SessionState,
   winnerId: PlayerId,
   loserBack: boolean,
+  winnerLeaves: boolean,
   now: number,
 ): SessionState {
   if (state.phase !== 'choosingWinner' || state.left === null || state.right === null) return state;
@@ -136,28 +146,61 @@ function finishWinner(
   if (winnerSide === null) return state;
   const loserId = winnerSide === 'left' ? state.right : state.left;
   const loserSide: Side = winnerSide === 'left' ? 'right' : 'left';
-  const result = {
+  const result: Result = {
     number: state.number,
     winnerId,
     loserId,
     durationMs: state.startedAt === null ? 0 : Math.max(0, now - state.startedAt),
+    winnerLeft: winnerLeaves,
   };
+  // What undo goes back to: the table as it was before Finish game was pressed.
+  const snapshot: SessionState = {
+    ...state,
+    phase: state.resumePhase,
+    previous: null,
+  };
+  const base = { ...state, results: [...state.results, result], solids: null, previous: snapshot };
+
+  if (winnerLeaves) {
+    // The winner goes; the loser keeps their half and breaks the next game.
+    const left = setStatus({ ...base, [winnerSide]: null, breaker: loserId }, winnerId, 'gone');
+    return startWalk(left);
+  }
+
   const queue = loserBack ? [...state.queue, loserId] : state.queue;
   const next = setStatus(
-    {
-      ...state,
-      results: [...state.results, result],
-      [loserSide]: null,
-      queue,
-      solids: null,
-      breaker: winnerId,
-    },
+    { ...base, [loserSide]: null, queue, breaker: winnerId },
     loserId,
     loserBack ? 'waiting' : 'gone',
   );
   // Nobody else is waiting, so the loser plays the winner again.
   if (loserBack && queue.length === 1) return startNext(next, loserId, now);
   return startWalk(next);
+}
+
+/**
+ * Put the table back as it was before the last finished game. People added since stay,
+ * at the back of the line, and renamed people keep their new names. One level only.
+ */
+function undo(state: SessionState): SessionState {
+  const before = state.previous;
+  if (before === null) return state;
+  const now = new Map(state.players.map((p) => [p.id, p]));
+  const restored = before.players.map((p) => ({ ...p, name: now.get(p.id)?.name ?? p.name }));
+  const added = state.players.filter((p) => !before.players.some((q) => q.id === p.id));
+  const stillHere = added.filter((p) => p.status !== 'gone');
+  return {
+    ...before,
+    players: [
+      ...restored,
+      ...added.map((p) => ({
+        ...p,
+        status: p.status === 'gone' ? ('gone' as const) : ('waiting' as const),
+      })),
+    ],
+    queue: [...before.queue, ...stillHere.map((p) => p.id)],
+    previous: null,
+  };
 }
 
 function decide(
@@ -213,7 +256,9 @@ export function reduce(state: SessionState, event: SessionEvent, now: number): S
     case 'finishCancel':
       return state.phase === 'choosingWinner' ? { ...state, phase: state.resumePhase } : state;
     case 'finishWinner':
-      return finishWinner(state, event.winnerId, event.loserBack, now);
+      return finishWinner(state, event.winnerId, event.loserBack, event.winnerLeaves === true, now);
+    case 'undo':
+      return undo(state);
     case 'decide':
       return decide(state, event.playerId, event.choice, now);
     case 'returnFromCircle':
