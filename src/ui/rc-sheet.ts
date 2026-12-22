@@ -4,14 +4,21 @@ import { buttons } from './styles.ts';
 
 /** A modal panel over the table. Fires `sheet-close` on the backdrop or Escape. */
 export class RcSheet extends LitElement {
-  static override properties = { heading: { type: String }, dismissable: { type: Boolean } };
+  static override properties = {
+    heading: { type: String },
+    dismissable: { type: Boolean },
+    top: { type: Boolean, reflect: true },
+  };
   declare heading: string;
   declare dismissable: boolean;
+  /** Keep the panel near the top, clear of the keyboard, for sheets with a text field. */
+  declare top: boolean;
 
   constructor() {
     super();
     this.heading = '';
     this.dismissable = true;
+    this.top = false;
   }
 
   static override styles = [
@@ -38,6 +45,32 @@ export class RcSheet extends LitElement {
         padding: 16px 20px 18px;
         color: var(--text);
         font-family: var(--font);
+      }
+      /* Upright: the panel fills the width and sits at the bottom, where a thumb is; the name
+         sheet stays at the top so the on-screen keyboard does not cover it. */
+      @media (orientation: portrait) {
+        .backdrop {
+          place-items: end center;
+          padding: 0;
+        }
+        :host([top]) .backdrop {
+          place-items: start center;
+          padding-top: env(safe-area-inset-top);
+        }
+        .panel {
+          width: 100%;
+          max-height: 90dvh;
+          border-radius: 24px 24px 0 0;
+          border-width: 2px 0 0;
+          padding: 18px max(18px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom))
+            max(18px, env(safe-area-inset-left));
+        }
+        :host([top]) .panel {
+          border-radius: 0 0 24px 24px;
+          border-width: 0 0 2px;
+          padding-top: max(18px, env(safe-area-inset-top));
+          padding-bottom: 18px;
+        }
       }
       h2 {
         margin: 0 0 12px;

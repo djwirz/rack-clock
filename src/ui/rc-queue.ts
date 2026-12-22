@@ -5,7 +5,10 @@ import type { Player } from '../core/types.ts';
 
 /** The bottom strip: who is next. Fires `chip-tap` (detail: id) and `chip-add`. */
 export class RcQueue extends LitElement {
-  static override properties = { people: { attribute: false }, signUp: { type: Boolean } };
+  static override properties = {
+    people: { attribute: false },
+    signUp: { type: Boolean, reflect: true, attribute: 'sign-up' },
+  };
   declare people: readonly Player[];
   declare signUp: boolean;
 
@@ -72,6 +75,33 @@ export class RcQueue extends LitElement {
         color: var(--green-300);
         font-size: 30px;
         line-height: 1;
+      }
+      /* Upright there is room to go down, not along: the chips wrap and the list scrolls inside
+         itself once it gets long. Before the first game it is the main screen, so it gets more. */
+      @media (orientation: portrait) {
+        .strip {
+          flex-wrap: wrap;
+          overflow-x: hidden;
+          overflow-y: auto;
+          align-content: flex-start;
+          max-height: 30dvh;
+          padding-top: 12px;
+          gap: 10px;
+        }
+        :host([sign-up]) .strip {
+          max-height: 62dvh;
+        }
+        .label {
+          flex-basis: 100%;
+          margin: 0;
+        }
+        .chip,
+        .add {
+          height: 52px;
+        }
+        .add {
+          width: 52px;
+        }
       }
       .empty {
         color: var(--dim);

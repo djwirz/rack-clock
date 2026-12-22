@@ -75,6 +75,7 @@ export class RcApp extends LitElement {
     css`
       :host {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: 1fr auto;
         height: 100dvh;
         background: var(--bg);
@@ -90,6 +91,9 @@ export class RcApp extends LitElement {
         padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px
           max(8px, env(safe-area-inset-left));
         position: relative;
+      }
+      .head {
+        display: none;
       }
       .half {
         display: flex;
@@ -172,6 +176,77 @@ export class RcApp extends LitElement {
       .hint {
         font-size: clamp(11px, 3.4vh, 14px);
         color: var(--dim);
+      }
+      /* Held upright: the balls sit side by side, with the clock block under them. */
+      @media (orientation: portrait) {
+        .table {
+          grid-template-columns: 1fr 1fr;
+          grid-template-rows: auto auto auto;
+          grid-template-areas: 'head head' 'left right' 'mid mid';
+          align-content: start;
+          overflow-y: auto;
+          padding-top: max(8px, env(safe-area-inset-top));
+        }
+        .head {
+          grid-area: head;
+          display: flex;
+          align-items: center;
+          min-height: 48px;
+          padding: 0 56px 0 8px;
+          font-size: 14px;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          color: var(--dim);
+        }
+        .half.left {
+          grid-area: left;
+        }
+        .half.right {
+          grid-area: right;
+        }
+        .middle {
+          grid-area: mid;
+          border-inline: 0;
+          border-top: 1px solid var(--line);
+          margin-top: 12px;
+          padding: 12px 8px;
+          gap: 8px;
+        }
+        .middle .gamelabel {
+          display: none;
+        }
+        .half {
+          min-height: auto;
+          justify-content: flex-start;
+        }
+        .ball {
+          width: min(44vw, 26dvh);
+          height: min(44vw, 26dvh);
+        }
+        .racks {
+          font-size: 18px;
+        }
+        .streak {
+          font-size: 13px;
+        }
+        .clock {
+          font-size: clamp(44px, 9dvh, 80px);
+        }
+        .h2h {
+          font-size: clamp(20px, 3.4dvh, 30px);
+        }
+        .breaks {
+          font-size: 20px;
+        }
+        .hint,
+        .small {
+          font-size: 14px;
+        }
+        .middle > .btn {
+          align-self: stretch;
+          min-height: 56px;
+          font-size: 20px;
+        }
       }
       .menu {
         position: absolute;
@@ -432,7 +507,7 @@ export class RcApp extends LitElement {
     const p = this.#player(id);
     if (p === undefined) {
       // Everything is added from the strip along the bottom, so an empty half only says so.
-      return html`<div class="half">
+      return html`<div class="half ${side}">
         <div class="small">${this.state.number > 0 ? 'Waiting for a player' : 'Sign up below'}</div>
       </div>`;
     }
@@ -443,7 +518,7 @@ export class RcApp extends LitElement {
     const s = streak(this.state, p.id);
     const limit = this.settings.shotSeconds * 1000;
     const left = shot?.side === side ? shotRemainingMs(shot, limit, this.now) : null;
-    return html`<div class="half">
+    return html`<div class="half ${side}">
       <button
         class="ball"
         ?disabled=${!pickable}
@@ -468,6 +543,11 @@ export class RcApp extends LitElement {
     </div>`;
   }
 
+  #headLabel(): string {
+    const { number } = this.state;
+    return number > 0 ? `Game ${String(number)}` : 'rack-clock';
+  }
+
   #middle(): TemplateResult {
     const { state: s } = this;
     const l = this.#player(s.left);
@@ -477,7 +557,7 @@ export class RcApp extends LitElement {
     const breaker = this.#player(s.breaker);
     const onGame = s.phase === 'break' || s.phase === 'playing' || s.phase === 'choosingWinner';
     return html`<div class="middle">
-      <div class="small">${s.number > 0 ? `Game ${String(s.number)}` : 'rack-clock'}</div>
+      <div class="small gamelabel">${this.#headLabel()}</div>
       ${
         onGame && breaker !== undefined && s.phase === 'break'
           ? html`<div class="breaks">${breaker.name} breaks</div>`
@@ -618,6 +698,7 @@ export class RcApp extends LitElement {
     };
     return html`<rc-sheet
       heading=${p === undefined ? 'Add a name' : 'Edit name'}
+      top
       @sheet-close=${close}
     >
       <rc-name-sheet
@@ -677,6 +758,7 @@ export class RcApp extends LitElement {
     const line = ids.map((id) => this.#player(id)).filter((p): p is Player => p !== undefined);
     return html`
       <div class="table">
+        <div class="head">${this.#headLabel()}</div>
         ${this.#half('left')} ${this.#middle()} ${this.#half('right')}
         <button
           class="menu"
