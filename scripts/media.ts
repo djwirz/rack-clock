@@ -1,0 +1,185 @@
+/* eslint-disable @typescript-eslint/triple-slash-reference -- gifenc has no types; this loads ours */
+/// <reference path="./gifenc.d.ts" />
+/* eslint-enable @typescript-eslint/triple-slash-reference */
+// Plays one standard game in the built app and writes the README's screenshots and GIF to
+// docs/media (ADR 0006).
+//
+//   pnpm media
+//
+// Needs Chromium for the pinned Playwright version (`pnpm exec playwright install chromium`
+// if it is missing). The app's clock is faked, so every run shows the same times.
+import { mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import gifenc from 'gifenc';
+import { PNG } from 'pngjs';
+import { chromium } from 'playwright';
+import type { Page } from 'playwright';
+import { build, preview } from 'vite';
+
+// gifenc is CommonJS, so Node only offers it as a default import.
+const { GIFEncoder, applyPalette, quantize } = gifenc;
+
+const root = resolve(import.meta.dirname, '..');
+const out = resolve(root, 'docs/media');
+const WIDTH = 844;
+const HEIGHT = 390;
+const MAX_GIF_BYTES = 1_500_000;
+
+interface Frame {
+  readonly rgba: Uint8Array;
+  readonly delay: number;
+}
+const frames: Frame[] = [];
+
+/** Halve a 2x screenshot to the size of the phone's screen, averaging each 2x2 block. */
+function halve(png: PNG): Uint8Array {
+  const w = png.width / 2;
+  const h = png.height / 2;
+  const rgba = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      for (let c = 0; c < 4; c++) {
+        let sum = 0;
+        for (const [dx, dy] of [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+          [1, 1],
+        ] as const) {
+          sum += png.data[((y * 2 + dy) * png.width + (x * 2 + dx)) * 4 + c] ?? 0;
+        }
+        rgba[(y * w + x) * 4 + c] = Math.round(sum / 4);
+      }
+    }
+  }
+  return rgba;
+}
+
+/** A moment worth keeping: add it to the GIF for `hold` ms, and save a PNG if it has a name. */
+async function beat(page: Page, hold: number, name?: string): Promise<void> {
+  await page.waitForTimeout(150);
+  const buf = await page.screenshot({ type: 'png' });
+  if (name !== undefined) writeFileSync(resolve(out, `${name}.png`), buf);
+  frames.push({ rgba: halve(PNG.sync.read(buf)), delay: hold });
+}
+
+async function addName(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'Add a name to the line' }).click();
+  await page.getByRole('textbox', { name: 'Name' }).fill(name);
+  await page.getByRole('textbox', { name: 'Name' }).press('Enter');
+}
+
+const sheet = (page: Page, label: string) =>
+  page.locator('rc-sheet').getByRole('button', { name: label, exact: true });
+
+/** Let the faked clock run, so the game clock and its ticks move on. */
+async function minutes(page: Page, m: number, s = 0): Promise<void> {
+  await page.clock.runFor((m * 60 + s) * 1000);
+  await page.waitForTimeout(100);
+}
+
+async function play(page: Page): Promise<void> {
+  await beat(page, 1400, 'signup');
+
+  await addName(page, 'DW');
+  await beat(page, 700);
+  await addName(page, 'MK');
+  await beat(page, 1800, 'break');
+
+  for (const n of ['JS', 'AB', 'TL']) await addName(page, n);
+  await beat(page, 1200);
+
+  await page.getByRole('button', { name: 'DW has solids' }).click();
+  await minutes(page, 7, 42);
+  await beat(page, 1800, 'playing');
+
+  await page.getByRole('button', { name: 'Finish game' }).click();
+  await beat(page, 1400, 'finish-who-won');
+  await sheet(page, 'DW').click();
+  await beat(page, 1400, 'finish-next');
+  await sheet(page, 'Circle').click();
+  await beat(page, 900);
+  await sheet(page, 'Up').click();
+  await beat(page, 1000);
+
+  await page.getByRole('button', { name: 'DW has solids' }).click();
+  await minutes(page, 3, 5);
+  await beat(page, 1600, 'circled-in-line');
+  await minutes(page, 2, 5);
+  await page.getByRole('button', { name: 'Finish game' }).click();
+  await sheet(page, 'DW').click();
+  await beat(page, 1000);
+  // The circled person is asked like anyone else, and is back.
+  await sheet(page, 'Up').click();
+  await page.getByRole('button', { name: 'JS has solids' }).click();
+  await minutes(page, 1, 12);
+  await beat(page, 2000, 'streak');
+
+  await page.getByRole('button', { name: 'TL', exact: true }).click();
+  await beat(page, 1400, 'edit-name');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await beat(page, 1800, 'menu');
+}
+
+function writeGif(): void {
+  const first = frames[0];
+  if (first === undefined) throw new Error('No frames were captured.');
+  // One palette for the whole GIF, from every frame, keeps the file small and the colours steady.
+  const sample = new Uint8Array(frames.length * 40_000 * 4);
+  frames.forEach((f, i) => {
+    const step = Math.floor(f.rgba.length / 4 / 40_000);
+    for (let p = 0; p < 40_000; p++) {
+      sample.set(f.rgba.subarray(p * step * 4, p * step * 4 + 4), (i * 40_000 + p) * 4);
+    }
+  });
+  const palette = quantize(sample, 64);
+  const gif = GIFEncoder();
+  for (const f of frames) {
+    gif.writeFrame(applyPalette(f.rgba, palette), WIDTH, HEIGHT, {
+      palette,
+      delay: f.delay,
+      repeat: 0,
+    });
+  }
+  gif.finish();
+  const file = resolve(out, 'standard-game.gif');
+  writeFileSync(file, gif.bytes());
+  const size = statSync(file).size;
+  console.log(`standard-game.gif: ${String(frames.length)} frames, ${(size / 1e6).toFixed(2)} MB`);
+  if (size > MAX_GIF_BYTES) throw new Error(`The GIF is over ${String(MAX_GIF_BYTES)} bytes.`);
+}
+
+mkdirSync(out, { recursive: true });
+await build({ root, logLevel: 'warn' });
+const server = await preview({ root, logLevel: 'warn', preview: { port: 4179, open: false } });
+const url = server.resolvedUrls?.local[0];
+if (url === undefined) throw new Error('The preview server has no address.');
+
+const browser = await chromium.launch();
+try {
+  const context = await browser.newContext({
+    viewport: { width: WIDTH, height: HEIGHT },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await context.clock.install({ time: new Date('2026-12-22T20:00:00') });
+  const page = await context.newPage();
+  await page.goto(url);
+  await page.evaluate(() => {
+    localStorage.clear();
+  });
+  await page.reload();
+  // From here the clock only moves when the script says so, so every run shows the same times.
+  await page.clock.pauseAt(new Date('2026-12-22T20:01:00'));
+  await play(page);
+} finally {
+  await browser.close();
+  await new Promise<void>((done) => {
+    server.httpServer.close(() => {
+      done();
+    });
+  });
+}
+writeGif();

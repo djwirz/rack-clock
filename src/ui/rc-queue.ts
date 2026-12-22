@@ -40,6 +40,9 @@ export class RcQueue extends LitElement {
         margin-right: 4px;
         flex: none;
       }
+      .item {
+        display: contents;
+      }
       .chip {
         flex: none;
         min-width: 48px;
@@ -86,16 +89,17 @@ export class RcQueue extends LitElement {
       <span class="label">${this.signUp ? 'SIGN UP' : 'NEXT'}</span>
       ${this.people.map(
         (p) =>
-          html`<button
-            class="chip ${p.status === 'circled' ? 'circled' : ''}"
-            role="listitem"
-            aria-label=${p.status === 'circled' ? `${p.name}, circled` : p.name}
-            @click=${() => {
-              this.dispatchEvent(new CustomEvent('chip-tap', { detail: p.id }));
-            }}
-          >
-            ${p.name}
-          </button>`,
+          html`<span class="item" role="listitem"
+            ><button
+              class="chip ${p.status === 'circled' ? 'circled' : ''}"
+              aria-label=${p.status === 'circled' ? `${p.name}, circled` : p.name}
+              @click=${() => {
+                this.dispatchEvent(new CustomEvent('chip-tap', { detail: p.id }));
+              }}
+            >
+              ${p.name}
+            </button></span
+          >`,
       )}
       ${this.people.length === 0 ? html`<span class="empty">${this.signUp ? 'Add the first two names; they play' : 'Nobody waiting'}</span>` : ''}
       <button
