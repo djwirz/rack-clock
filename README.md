@@ -12,7 +12,7 @@ A phone in landscape, laid out like a chess clock, with a winner-stays-on queue.
 
 </div>
 
-> **Status:** the playable prototype is live at <https://djwirz.github.io/rack-clock/>: the table, the line, break and suit, finish game with Up, Circle and Left, undo, a winner who leaves, tonight's records and a game clock, all saved on the phone. The shot clock and the offline install come next. The pictures below are made by a script from the real app ([how](docs/adr/0006-demo-media-generated-by-script.md)).
+> **Status:** the playable prototype is live at <https://djwirz.github.io/rack-clock/>: the table, the line, break and suit, finish game with Up, Circle and Left, undo, a winner who leaves, tonight's records and a game clock, all saved on the phone. It also installs to the Home Screen and opens with no signal (Share, then Add to Home Screen on an iPhone). The pictures below are made by a script from the real app ([how](docs/adr/0006-demo-media-generated-by-script.md)).
 
 ![A standard game: sign-up, break, play, finish game, next in line, a circled player returning, the menu](docs/media/standard-game.gif)
 
@@ -95,8 +95,8 @@ Prototype first, then move the reusable parts into parts-bin.
 | 3 | Demo media: scripted GIFs and screenshots | done |
 | 4 | Move a session to another phone (link and QR) | done |
 | 5 | Menu and clocks: shot-clock ring, beep, keep awake | done |
-| 6 | Portrait layout | built, in review |
-| 7 | Installable, offline, checked | next |
+| 6 | Portrait layout | done |
+| 7 | Installable, offline, checked | built, in review |
 | 8 | Case study and polish | |
 | 9 | Factor reusable pieces out into parts-bin | |
 
@@ -119,5 +119,8 @@ pnpm install
 pnpm dev        # http://localhost:5173/rack-clock/
 pnpm test      # the pure core and the saved-state loader
 pnpm media     # replays a standard game and rewrites docs/media
+pnpm e2e       # plays evenings in the built app on phone screens: offline, update, move, axe, fit
+pnpm size      # the size budget, after a build
+pnpm icons     # redraws the app icons in public/
 pnpm lint && pnpm typecheck && pnpm build
 ```
