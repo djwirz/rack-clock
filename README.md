@@ -44,6 +44,15 @@ Everything stays on the phone. No accounts, no server, nothing carries over; ton
 | ![Edit a name: save, cancel, remove](docs/media/edit-name.png)<br>**Edit.** Tap a chip to change or remove a name. | |
 | ![Menu: shot clock, beep, keep awake, undo, move, new session](docs/media/menu.png)<br>**Menu.** Shot clock and its time, the 10-second beep, keep screen awake, swap suits, undo, move to another phone, new session. | ![Move session: a QR code, copy link, clear this phone](docs/media/share.png)<br>**Move.** Scan the code on the other phone, or send the link. |
 
+### Held upright
+
+Names usually get added with the phone upright, so portrait has its own layout: the balls side by side, the clock and Finish game under them, and a line that wraps.
+
+| | | |
+|---|---|---|
+| ![Upright: break](docs/media/portrait-break.png) | ![Upright: playing](docs/media/portrait-playing.png) | ![Upright: adding a name](docs/media/portrait-add-name.png) |
+| ![Upright: who won](docs/media/portrait-finish.png) | ![Upright: menu](docs/media/portrait-menu.png) | |
+
 ## How a game flows
 
 ```mermaid
@@ -85,9 +94,9 @@ Prototype first, then move the reusable parts into parts-bin.
 | 2 | Rules complete: undo, a winner who leaves, property tests | done |
 | 3 | Demo media: scripted GIFs and screenshots | done |
 | 4 | Move a session to another phone (link and QR) | done |
-| 5 | Menu and clocks: shot-clock ring, beep, keep awake | built, in review |
-| 6 | Portrait layout | next |
-| 7 | Installable, offline, checked | |
+| 5 | Menu and clocks: shot-clock ring, beep, keep awake | done |
+| 6 | Portrait layout | built, in review |
+| 7 | Installable, offline, checked | next |
 | 8 | Case study and polish | |
 | 9 | Factor reusable pieces out into parts-bin | |
 

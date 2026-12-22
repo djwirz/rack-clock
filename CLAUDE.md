@@ -3,7 +3,7 @@
 A phone-on-the-rail scoreboard for 8-ball, laid out like a chess clock: one half per player, a queue strip along the bottom, tonight's racks and head-to-head, an optional shot-clock ring. A static web app; no backend; each session lives on the phone that started it. Use they/them for Dan. "rack-clock" is a working name; Dan may rename it.
 
 ## Status
-Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests), 3 (scripted demo media) 4 (move a session in a link) and 5 (menu settings, shot clock, beep, keep awake, in review) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. Next is slice 6 (a real portrait layout, to plan with Dan). Read `docs/spec.md` first (slice plan in §9, decisions in §10).
+Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests), 3 (scripted demo media) 4 (move a session in a link) 5 (menu settings, shot clock, beep, keep awake) and 6 (portrait layout, in review) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. Next is slice 7 (installable, offline, e2e). Read `docs/spec.md` first (slice plan in §9, decisions in §10).
 
 **Checks:** `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`. The rules live in `src/core/reduce.ts`; change a rule by adding a failing test first.
 

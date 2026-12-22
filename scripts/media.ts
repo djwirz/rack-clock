@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 import gifenc from 'gifenc';
 import { PNG } from 'pngjs';
 import { chromium } from 'playwright';
-import type { Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import { build, preview } from 'vite';
 
 // gifenc is CommonJS, so Node only offers it as a default import.
@@ -165,11 +165,81 @@ function writeGif(): void {
   if (size > MAX_GIF_BYTES) throw new Error(`The GIF is over ${String(MAX_GIF_BYTES)} bytes.`);
 }
 
+/** The page itself must never scroll or run sideways: the table fits the phone it is on. */
+async function checkFit(page: Page, label: string): Promise<void> {
+  const fit = await page.evaluate(() => ({
+    w: document.documentElement.scrollWidth - innerWidth,
+    h: document.documentElement.scrollHeight - innerHeight,
+  }));
+  if (fit.w > 0 || fit.h > 0)
+    throw new Error(`${label}: the page overflows by ${JSON.stringify(fit)}`);
+}
+
+/** Play a short evening with a long line on one phone size, and check it fits. */
+async function fitCheck(browser: Browser, width: number, height: number): Promise<void> {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(url);
+  const label = `${String(width)}x${String(height)}`;
+  const names = [
+    'DJW',
+    'RK',
+    'AV',
+    'Scott',
+    'José 🎱',
+    '李雷',
+    'Big Mike',
+    'Maximilian Fitzgerald',
+  ];
+  for (const n of names.slice(0, 2)) await addName(page, n);
+  await checkFit(page, `${label} sign-up`);
+  for (const n of names.slice(2)) await addName(page, n);
+  await checkFit(page, `${label} sign-up, long line`);
+  await page.getByRole('button', { name: 'DJW has solids' }).click();
+  await checkFit(page, `${label} playing`);
+  await page.getByRole('button', { name: 'Finish game' }).click();
+  await checkFit(page, `${label} finish`);
+  await context.close();
+}
+
+/** The same evening held upright: screenshots only, the GIF stays on the rail. */
+async function portrait(browser: Browser): Promise<void> {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await context.clock.install({ time: new Date('2026-12-22T20:00:00') });
+  const page = await context.newPage();
+  await page.goto(url);
+  await page.clock.pauseAt(new Date('2026-12-22T20:01:00'));
+  const shoot = async (name: string): Promise<void> => {
+    await page.waitForTimeout(150);
+    writeFileSync(resolve(out, `${name}.png`), await page.screenshot({ type: 'png' }));
+  };
+  for (const n of ['DJW', 'RK', 'AV', 'Scott']) await addName(page, n);
+  await shoot('portrait-break');
+  for (const n of ['Zoë', 'Big Mike', 'TL']) await addName(page, n);
+  await page.getByRole('button', { name: 'DJW has solids' }).click();
+  await minutes(page, 7, 42);
+  await shoot('portrait-playing');
+  await page.getByRole('button', { name: 'Add a name to the line' }).click();
+  await shoot('portrait-add-name');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Finish game' }).click();
+  await shoot('portrait-finish');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await shoot('portrait-menu');
+  await context.close();
+}
+
 mkdirSync(out, { recursive: true });
 await build({ root, logLevel: 'warn' });
 const server = await preview({ root, logLevel: 'warn', preview: { port: 4179, open: false } });
-const url = server.resolvedUrls?.local[0];
-if (url === undefined) throw new Error('The preview server has no address.');
+const address = server.resolvedUrls?.local[0];
+if (address === undefined) throw new Error('The preview server has no address.');
+const url: string = address;
 
 const browser = await chromium.launch();
 try {
@@ -188,6 +258,15 @@ try {
   // From here the clock only moves when the script says so, so every run shows the same times.
   await page.clock.pauseAt(new Date('2026-12-22T20:01:00'));
   await play(page);
+  await portrait(browser);
+  for (const [w, h] of [
+    [390, 844],
+    [320, 568],
+    [844, 390],
+    [568, 320],
+  ] as const) {
+    await fitCheck(browser, w, h);
+  }
 } finally {
   await browser.close();
   await new Promise<void>((done) => {
