@@ -40,8 +40,9 @@ Everything stays on the phone. No accounts, no server, nothing carries over; ton
 | ![Sign-up: the strip along the bottom is the list](docs/media/signup.png)<br>**Sign up.** Before the first game the strip is the list; the first two play. | ![Break: DJW breaks, tap the player who has solids](docs/media/break.png)<br>**Break.** The winner breaks; tap the player who has solids. |
 | ![Playing: solid and striped balls, the game clock, tonight's record](docs/media/playing.png)<br>**Playing.** Solid and striped, the game clock, tonight's head-to-head. | ![Who won? with the loser back in line and winner leaves boxes](docs/media/finish-who-won.png)<br>**Finish game.** Who won, and who is staying. |
 | ![Next in line: Up, Circle or Left](docs/media/finish-next.png)<br>**Next in line.** Up plays now, Circle keeps their place, Left is off the list. | ![A circled player's dashed chip first in the line](docs/media/circled-in-line.png)<br>**Circled.** First in line, not playing; they are asked like anyone else next time. |
-| ![A win streak badge and racks tonight](docs/media/streak.png)<br>**Streak.** "Won 2 in a row", racks tonight. | ![Edit a name: save, cancel, remove](docs/media/edit-name.png)<br>**Edit.** Tap a chip to change or remove a name. |
-| ![Menu: undo last game, new session](docs/media/menu.png)<br>**Menu.** Undo the last game, move to another phone, or start a new session. | ![Move session: a QR code, copy link, clear this phone](docs/media/share.png)<br>**Move.** Scan the code on the other phone, or send the link. |
+| ![A win streak badge and racks tonight](docs/media/streak.png)<br>**Streak.** "Won 2 in a row", racks tonight. | ![The shot-clock ring draining around a ball](docs/media/shot-clock.png)<br>**Shot clock.** A ring drains around the ball of whoever is shooting; red glow at zero. |
+| ![Edit a name: save, cancel, remove](docs/media/edit-name.png)<br>**Edit.** Tap a chip to change or remove a name. | |
+| ![Menu: shot clock, beep, keep awake, undo, move, new session](docs/media/menu.png)<br>**Menu.** Shot clock and its time, the 10-second beep, keep screen awake, swap suits, undo, move to another phone, new session. | ![Move session: a QR code, copy link, clear this phone](docs/media/share.png)<br>**Move.** Scan the code on the other phone, or send the link. |
 
 ## How a game flows
 
@@ -82,12 +83,13 @@ Prototype first, then move the reusable parts into parts-bin.
 |---|---|---|
 | 1 | Playable prototype, deployed | done |
 | 2 | Rules complete: undo, a winner who leaves, property tests | done |
-| 3 | Demo media: scripted GIFs and screenshots | built, in review |
-| 4 | Move a session to another phone (link and QR) | built, in review |
-| 5 | Menu and clocks: shot-clock ring, beep, keep awake | next |
-| 6 | Installable, offline, checked | |
-| 7 | Case study and polish | |
-| 8 | Factor reusable pieces out into parts-bin | |
+| 3 | Demo media: scripted GIFs and screenshots | done |
+| 4 | Move a session to another phone (link and QR) | done |
+| 5 | Menu and clocks: shot-clock ring, beep, keep awake | built, in review |
+| 6 | Portrait layout | next |
+| 7 | Installable, offline, checked | |
+| 8 | Case study and polish | |
+| 9 | Factor reusable pieces out into parts-bin | |
 
 ## Read more
 
