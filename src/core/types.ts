@@ -28,6 +28,11 @@ export interface Result {
   readonly winnerLeft: boolean;
 }
 
+export interface Shot {
+  readonly side: Side;
+  readonly startedAt: number;
+}
+
 export interface SessionState {
   readonly v: 1;
   readonly players: readonly Player[];
@@ -47,6 +52,8 @@ export interface SessionState {
   /** In `choosingNext`: the person being asked Up, Circle or Left. */
   readonly asking: PlayerId | null;
   readonly results: readonly Result[];
+  /** The running shot-clock ring, if any: only while `playing`. */
+  readonly shot: Shot | null;
   /** The table as it was before the last finished game (one level of undo); null if none. */
   readonly previous: SessionState | null;
 }
@@ -68,6 +75,10 @@ export type SessionEvent =
       readonly winnerLeaves?: boolean;
     }
   | { readonly type: 'undo' }
+  /** A player tapped their ball with the shot clock on: their ring starts. */
+  | { readonly type: 'shotTap'; readonly side: Side }
+  /** The suit was chosen the wrong way round. */
+  | { readonly type: 'swapSuits' }
   | { readonly type: 'decide'; readonly playerId: PlayerId; readonly choice: Choice }
   | { readonly type: 'returnFromCircle'; readonly id: PlayerId };
 

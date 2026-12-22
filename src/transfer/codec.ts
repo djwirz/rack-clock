@@ -71,7 +71,7 @@ export async function encodeSession(state: SessionState, now: number): Promise<s
   const json = JSON.stringify({
     v: 1,
     elapsedMs,
-    state: { ...state, previous: null },
+    state: { ...state, previous: null, shot: null },
   });
   const packed = await pipe(
     new TextEncoder().encode(json),

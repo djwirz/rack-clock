@@ -81,6 +81,18 @@ describe('session link codec', () => {
     );
   });
 
+  it('never carries a running ring, which is a time on one phone only', async () => {
+    const s = run(
+      [
+        { type: 'chooseSuit', solidsId: 'a' },
+        { type: 'shotTap', side: 'left' },
+      ],
+      table('a', 'b', 'c'),
+    );
+    expect(s.shot).not.toBeNull();
+    expect((await roundTrip(s))?.shot).toBeNull();
+  });
+
   it('is short enough for a normal evening', async () => {
     expect((await encodeSession(busy(), NOW)).length).toBeLessThan(1500);
   });
