@@ -26,7 +26,7 @@ It is for real use at a real table, so it has to be readable from across the tab
 
 **Game clock.** Runs by itself from the start of each game. Small, in the middle. It is not a shot clock.
 
-**Finish game.** One button, available at any point once a game has started (including before the suit is picked). It asks who won. The loser goes to the back of the queue; the winner stays on their half. Two checkboxes sit on the same question. **Loser is back in line** (ticked by default): untick it if the loser is done for the night, and they are removed instead of going to the back. **Winner gives up the table**, covers the rare case where the winner hands the table to their opponent: the win still counts, but the winner goes to the back of the queue and the loser stays on and breaks. Then it asks about the next person in line, one at a time, until someone is up (§5):
+**Finish game.** One button, available at any point once a game has started (including before the suit is picked). It asks who won. The loser goes to the back of the queue; the winner stays on their half. Two checkboxes sit on the same question. **Loser is back in line** (ticked by default): untick it if the loser is done for the night, and they are removed instead of going to the back. **Winner leaves** (unticked): for the rare time someone leaves on a win; the win still counts, the winner is not put back on the list, and the loser stays on and breaks. (Ticking it hides the other box, since the loser stays.) Then it asks about the next person in line, one at a time, until someone is up (§5):
 - **Up:** plays now, on the loser's half.
 - **Circle:** keeps first place in line; the person after them plays now. They are marked circled on their chip. When they are back, they tap their chip.
 - **Left:** removed from the queue.
@@ -71,11 +71,12 @@ This is the part the core implements and tests (ADR 0004). People have an id (no
 
 **Starting.** The first two people added play game 1 (left, then right); later people go to the queue. In game 1 the first name on the list is on the left and breaks (decided with Dan). Fewer than two people: the game waits ("add a player").
 
-**Finish game.** Pick the winner; the box **Winner gives up the table** is unticked unless ticked. Then:
-1. The result is recorded (with whether the table was given up). The winner's racks and streak grow; the loser's streak is zero. Streaks and racks are derived from results, so giving up the table does not erase a win.
-2. Normally the loser goes to the back of the queue and the winner keeps their half. If the table was given up, it is the other way round: the winner goes to the back and the loser keeps their half. The person going to the back goes there only if the matching box is ticked ("Loser is back in line"; for a given-up table it applies to the winner); otherwise they are marked `gone`, like Left. Call the person who stays on the *holder*.
-3. Walk the queue from the front. Each person who is not circled is asked Up, Circle or Left:
-   - **Up:** they take the other half (the one the person sent to the back just left); the next game starts at once (clock restarts, game number up by one) with the winner to break and the suit not yet chosen. The walk stops.
+**Finish game.** Pick the winner; **Loser is back in line** is ticked and **Winner leaves** is unticked unless changed. Then:
+1. The result is recorded (with whether the winner left). The winner's racks and streak grow; the loser's streak is zero. Racks and streaks are derived from results, so a win is never erased by the winner leaving.
+2. Normally the loser goes to the back of the queue (or is marked `gone` if "Loser is back in line" is unticked) and the winner keeps their half. If the winner left, the winner is marked `gone`, the loser keeps their half and breaks, and the other half is filled from the queue. Anyone who left can be added again with the plus, as a new person on the list.
+
+3. Walk the queue from the front. Each person in the queue, circled or not, is asked Up, Circle or Left:
+   - **Up:** they take the other half (the one the person sent to the back just left); the next game starts at once (clock restarts, game number up by one) with the holder to break (the winner, or the loser if the winner left) and the suit not yet chosen. The walk stops.
    - **Circle:** they stay where they are in the queue, marked circled, and the walk goes on to the next person.
    - **Left:** they are removed (`gone`); the walk goes on.
 4. A circled person is asked exactly like anyone else, in queue order: Up, Circle or Left. Circled is a marker on the chip, not a different kind of person in the walk. (Decided with Dan, 2026-12-22.)
@@ -90,7 +91,7 @@ This is the part the core implements and tests (ADR 0004). People have an id (no
 
 **Leaving mid-game.** Not handled on purpose: if someone has to go, the game is simply finished with a winner. (Decided with Dan.)
 
-**Edit and add.** Tap a chip: edit the name, or remove. Tap plus: add a name, to the back of the queue. **Decided:** a name is up to 12 characters, kept as typed (usually initials or a first name); duplicates are allowed because people have ids. Ball and chip text shrink to fit, and a chip cuts long names short. Recent initials are tonight's, most recent first, excluding people already waiting or playing.
+**Edit and add.** Tap a chip: edit the name, or remove. Tap plus: add a name, to the back of the queue. **Decided:** a name is up to 20 characters, kept as typed (usually initials or a first name); duplicates are allowed because people have ids. Ball and chip text shrink to fit, and a chip cuts long names short. Recent initials are tonight's, most recent first, excluding people already waiting or playing.
 
 **Shot clock** (only when on in the menu). Apart from this, the table takes no taps during play. A player taps their ball: their ring starts and fills down over the set time. Tapping the other ball ends that turn and starts the other's ring, like a chess clock. The 10-second beep (if on) sounds when 10 seconds remain. At zero the ring goes empty with a red glow; nothing else happens, no forfeit, no extension, no sound. The point is to put the time in people's heads (decided with Dan).
 
@@ -131,7 +132,7 @@ Mockups were drawn in the shaping chat and are not in the repo; slice 1 turns th
 
 0. **This PR:** artifact spec, spec, ADRs 0001 to 0006, mockups, scaffolding (CLAUDE.md, README, PR template, `.gitignore`, gitleaks config). No code.
 1. **Playable prototype, deployed.** Vite, TypeScript, Lit (ADR 0003). The core with tests for the main flow: add people, break, suit choice, finish game with Up, Circle and Left, circled return, derived racks, head-to-head and streak. Table screen, queue strip, add/edit sheet with recent initials, game clock, `localStorage` save and load. Minimal CI (lint, types, tests, build, gitleaks) and deploy to GitHub Pages. Branch protection for `main` once the repo exists. *Done when* Dan runs a real evening on the deployed URL.
-2. **Rules complete and hardened.** Undo last game, winner gives up the table, property tests on random event sequences, validation of saved state, the remaining edge cases in §5.
+2. **Rules complete and hardened.** Undo last game, winner leaves, property tests on random event sequences, validation of saved state, the remaining edge cases in §5.
 3. **Demo media.** A scripted "standard game" run (fixed clock, fixed initials) that records the screenshots and the GIFs the README shows; `pnpm media` regenerates them; CI runs the script on every PR so it can't rot, and a PR that changes the look commits fresh media (PR template checkbox). See ADR 0006.
 4. **Menu and clocks.** Settings, shot-clock ring, 10-second beep, keep awake, New session, build id. Audio unlock and wake-lock fallbacks. Media refreshed.
 5. **Installable, offline, checked.** Manifest and service worker (update-safe), portrait "turn your phone" screen, accessibility pass, end-to-end test on a phone viewport (it can share the media script), page-quality check in CI, size budget.
@@ -145,12 +146,14 @@ Slice 1 stays small by keeping to what an evening needs; the order of 2 to 6 can
 ### Decided with Dan (2026-12-22)
 - **Circled person:** asked the same way as anyone, Up, Circle or Left, when their turn in the queue comes; no special skipping (§5).
 - **Undo:** yes, last game, from the menu (§5).
-- **Winner gives up the table:** a checkbox on the winner question, since it is rare (§2, §5). Check the reading below.
+- **Winner leaves:** a checkbox on the winner question, since it is rare. The win counts, the winner is not put back on the list, and the loser stays on and breaks (§2, §5). Confirmed 2026-12-22.
+- **Shot clock:** not a big deal at the start; slice 4. At zero, a red glow only.
+- **Analytics:** none. **Licence:** MIT. **Demo media:** GIFs and screenshots in the README, no MP4; once there is a prototype the README is enough to show it.
 - **Leaving or replacing a player mid-game:** doesn't happen; the game is just finished.
 - **Who breaks game 1:** the first name on the list.
 - **Loser back in line:** a checkbox on the winner question, ticked by default (§2, §5).
 - **Undo depth:** one level.
-- **Names:** up to 12 characters, kept as typed; shrink to fit.
+- **Names:** up to 20 characters, kept as typed; shrink to fit.
 - **Shot clock at zero:** a red glow, nothing else.
 - **Suit choice:** on the table's break screen, no separate screen.
 - **Test phones:** iOS first.
@@ -160,9 +163,6 @@ Slice 1 stays small by keeping to what an evening needs; the order of 2 to 6 can
 - **Priority:** fast prototype first, then factor out into parts-bin.
 
 ### Open (each has a default, used above)
-1. **Check: "gives up the table".** Read as: the winner's win counts, but the winner goes to the back of the line and the loser stays on and breaks. If it means only that the loser breaks and both stay on, say so; it changes one rule.
-2. **Tapping the ball to choose the suit.** Tap the half of the player who has solids (default). Does the shot clock's first ring wait until the suit is chosen? Tapping a ball does two jobs when the shot clock is on (start a ring) and during the break (choose a suit); the break phase is the only time the second applies, so they shouldn't clash, but this is worth trying on a phone.
-3. **Observability.** No analytics (default), or a privacy-friendly counter to see whether strangers use it?
-4. **Licence:** MIT, copied from token-keeper (default).
-5. **Demo media format.** GIFs of a standard game in the README (default), plus still screenshots of the table, the finish flow, the break and suit choice, the menu and the queue sheet. Is a short MP4 for sharing in chat also wanted?
-6. **Longer names.** Twelve characters is the cap. It could be more, but the ball and chips get small; twelve is enough for a first name.
+1. **Tapping the ball to choose the suit.** Tap the half of the player who has solids (default). Does the shot clock's first ring wait until the suit is chosen? Tapping a ball does two jobs when the shot clock is on (start a ring) and during the break (choose a suit); the break phase is the only time the second applies, so they shouldn't clash, but this is worth trying on a phone.
+
+Everything else raised so far is decided above.

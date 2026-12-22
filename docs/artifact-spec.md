@@ -19,7 +19,7 @@ This list is a result of the design, not a target for it. No skills score gates 
   - Landscape chess-clock layout: two halves with a green ball and initials, tonight's racks, small win streak; middle column with game number, game clock (runs by itself) and tonight's head-to-head; bottom queue strip.
   - Start of game: the previous winner breaks; the same screen picks who has solids and who has stripes, then no more interaction until the game ends (except shot-clock taps when it is on).
   - Queue of initials chips: tap a chip to edit, plus at the end to add, recently used initials offered as chips.
-  - Finish game: who won (loser to the back), with a box for the loser not rejoining the line and one for the winner giving up the table, then Up, Circle or Left for each next person in line, circled people included. Undo for the last game.
+  - Finish game: who won (loser to the back), with a box for the loser not rejoining the line and one for the winner the winner leaving, then Up, Circle or Left for each next person in line, circled people included. Undo for the last game.
   - Menu: shot clock (off by default, settable time, about two minutes), 10-second beep (off by default), keep screen awake (on), New session.
   - Tonight-only records kept on the phone; opening the site starts a session; nothing carries over.
   - Deployed on a free static host; tests and CI.
