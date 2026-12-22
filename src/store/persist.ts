@@ -1,6 +1,6 @@
 import { newSession } from '../core/reduce.ts';
 import { cleanName } from '../core/names.ts';
-import type { Phase, Player, PlayerStatus, Result, SessionState } from '../core/types.ts';
+import type { Phase, Player, PlayerStatus, Result, SessionState, Shot } from '../core/types.ts';
 
 /** The part of `Storage` we use, so tests need no browser. */
 export interface KeyValueStore {
@@ -111,6 +111,20 @@ function parse(x: unknown, allowPrevious: boolean): SessionState | null {
     return null;
   }
 
+  // A ring runs only while a game is being played, on a half with someone on it.
+  let shot: Shot | null = null;
+  if (x.shot !== undefined && x.shot !== null) {
+    if (!isObj(x.shot) || !isNum(x.shot.startedAt)) return null;
+    const side = x.shot.side;
+    if (
+      (side !== 'left' && side !== 'right') ||
+      p !== 'playing' ||
+      (side === 'left' ? left : right) === null
+    )
+      return null;
+    shot = { side, startedAt: x.shot.startedAt };
+  }
+
   // Saves from before undo existed have no `previous`.
   let previous: SessionState | null = null;
   if (x.previous !== undefined && x.previous !== null) {
@@ -133,6 +147,7 @@ function parse(x: unknown, allowPrevious: boolean): SessionState | null {
     solids,
     asking,
     results,
+    shot,
     previous,
   };
 }

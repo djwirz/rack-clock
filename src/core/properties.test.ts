@@ -14,7 +14,7 @@ interface Step {
 }
 
 const stepArb = fc.record({
-  kind: fc.integer({ min: 0, max: 11 }),
+  kind: fc.integer({ min: 0, max: 14 }),
   a: fc.integer({ min: 0, max: 1000 }),
   b: fc.integer({ min: 0, max: 1000 }),
 });
@@ -69,6 +69,11 @@ function toEvent(state: SessionState, step: Step): SessionEvent | null {
       const id = pick(circled, a)?.id;
       return id === undefined ? null : { type: 'returnFromCircle', id };
     }
+    case 11:
+    case 12:
+      return { type: 'shotTap', side: a % 2 === 0 ? 'left' : 'right' };
+    case 13:
+      return { type: 'swapSuits' };
     default:
       return { type: 'undo' };
   }
@@ -86,6 +91,12 @@ function checkInvariants(state: SessionState): void {
     expect(onTable).toBe(p.status === 'playing');
   }
   if (state.left !== null) expect(state.left).not.toBe(state.right);
+
+  // A ring runs only in play, on a half with someone on it.
+  if (state.shot !== null) {
+    expect(state.phase).toBe('playing');
+    expect(state[state.shot.side]).not.toBeNull();
+  }
 
   for (const r of state.results) expect(r.winnerId).not.toBe(r.loserId);
   const total = state.players.reduce((n, p) => n + racks(state, p.id), 0);
@@ -170,7 +181,8 @@ describe('random sequences of events', () => {
           ] as const satisfies readonly SessionEvent[];
           let after = state;
           for (const e of out) after = reduce(after, e, now + 5000);
-          expect(after).toEqual({ ...state, previous: null });
+          // Opening Finish game stops a running ring, and undo does not bring it back.
+          expect(after).toEqual({ ...state, shot: null, previous: null });
         },
       ),
       { numRuns: 300 },

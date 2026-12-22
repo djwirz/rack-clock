@@ -9,6 +9,21 @@ export function formatElapsed(ms: number): string {
   return `${String(m)}:${ss}`;
 }
 
+/** How long a shot-clock ring has left, never below zero; null when no ring is running. */
+export function shotRemainingMs(
+  shot: { readonly startedAt: number } | null,
+  limitMs: number,
+  now: number,
+): number | null {
+  return shot === null ? null : Math.max(0, limitMs - Math.max(0, now - shot.startedAt));
+}
+
+/** The beep sounds once, when a ring's time left crosses down to 10 seconds. */
+export const BEEP_AT_MS = 10_000;
+export function beepDue(before: number | null, after: number | null): boolean {
+  return before !== null && after !== null && before > BEEP_AT_MS && after <= BEEP_AT_MS;
+}
+
 /** Elapsed time of the game from its start; zero when there is no game. */
 export function elapsedMs(startedAt: number | null, now: number): number {
   return startedAt === null ? 0 : Math.max(0, now - startedAt);

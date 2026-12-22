@@ -1,4 +1,4 @@
-import { LitElement, css, html, svg } from 'lit';
+import { LitElement, css, html, nothing, svg } from 'lit';
 import type { TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { graphemeCount } from '../core/names.ts';
@@ -10,14 +10,22 @@ export class RcBall extends LitElement {
   static override properties = {
     name: { type: String },
     suit: { type: String },
+    ring: { attribute: false },
+    alarm: { type: Boolean, reflect: true },
   };
   declare name: string;
   declare suit: Suit;
+  /** The shot-clock ring: the fraction of time left (0 to 1), or null for no ring. */
+  declare ring: number | null;
+  /** The ring has run out: a red glow. */
+  declare alarm: boolean;
 
   constructor() {
     super();
     this.name = '';
     this.suit = 'plain';
+    this.ring = null;
+    this.alarm = false;
   }
 
   static override styles = css`
@@ -25,6 +33,29 @@ export class RcBall extends LitElement {
       display: inline-block;
       width: 100%;
       height: 100%;
+    }
+    :host([alarm]) svg {
+      filter: drop-shadow(0 0 7px #ff4d3d) drop-shadow(0 0 14px #ff4d3d);
+    }
+    .ring {
+      fill: none;
+      stroke: var(--green-300);
+      stroke-width: 3;
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: 50px 50px;
+      transition: stroke-dashoffset 1s linear;
+    }
+    .ring.low {
+      stroke: #ffb347;
+    }
+    .ring.out {
+      stroke: #ff4d3d;
+    }
+    .track {
+      fill: none;
+      stroke: #2a4636;
+      stroke-width: 3;
     }
     svg {
       width: 100%;
@@ -50,6 +81,19 @@ export class RcBall extends LitElement {
         : this.suit === 'solid'
           ? svg`<circle cx="50" cy="50" r="46" fill="url(#shade)"/>`
           : svg`<circle cx="50" cy="50" r="46" fill="#1c3328" stroke="#3f8f64" stroke-width="2"/>`;
+    const ring =
+      this.ring === null
+        ? nothing
+        : svg`<circle class="track" cx="50" cy="50" r="48.5" />
+          <circle
+            class="ring ${this.alarm ? 'out' : this.ring < 0.17 ? 'low' : ''}"
+            cx="50"
+            cy="50"
+            r="48.5"
+            pathLength="100"
+            stroke-dasharray="100"
+            stroke-dashoffset=${100 * (1 - Math.max(0, Math.min(1, this.ring)))}
+          />`;
     return html`<svg viewBox="0 0 100 100" role="img" aria-label=${`${this.name}, ${this.suit}`}>
       <defs>
         <clipPath id="clip"><circle cx="50" cy="50" r="46" /></clipPath>
@@ -58,7 +102,7 @@ export class RcBall extends LitElement {
           <stop offset="1" stop-color="#1d6b43" />
         </radialGradient>
       </defs>
-      ${body}
+      ${ring} ${body}
       <rect x=${50 - patchW / 2} y="30" width=${patchW} height="40" rx="20" fill="#f3f7f4" />
       <text
         x="50"

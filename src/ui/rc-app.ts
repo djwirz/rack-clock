@@ -1,10 +1,12 @@
 import { LitElement, css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
-import { elapsedMs, formatElapsed } from '../core/clock.ts';
+import { beepDue, elapsedMs, formatElapsed, shotRemainingMs } from '../core/clock.ts';
 import { reduce } from '../core/reduce.ts';
 import { headToHead, racks, recentNames, streak } from '../core/stats.ts';
 import type { Choice, Player, PlayerId, SessionEvent, SessionState, Side } from '../core/types.ts';
 import { clear, load, save } from '../store/persist.ts';
+import { loadSettings, saveSettings } from '../store/settings.ts';
+import type { Settings } from '../store/settings.ts';
 import {
   canTransfer,
   decodeSession,
@@ -14,11 +16,15 @@ import {
 } from '../transfer/codec.ts';
 import './rc-ball.ts';
 import './rc-name-sheet.ts';
+import './rc-menu.ts';
 import './rc-queue.ts';
 import './rc-share.ts';
 import './rc-sheet.ts';
 import type { Suit } from './rc-ball.ts';
+import { beep, unlockAudio } from './audio.ts';
+import type { MenuAction } from './rc-menu.ts';
 import { buttons, tokens } from './styles.ts';
+import { holdWake, releaseWake, wakeSupported } from './wake.ts';
 
 type Sheet =
   | { kind: 'name'; id: PlayerId | null }
@@ -39,19 +45,19 @@ export class RcApp extends LitElement {
     now: { state: true },
     sheet: { state: true },
     loserBack: { state: true },
-    confirmNew: { state: true },
-    confirmUndo: { state: true },
+    settings: { state: true },
     winnerLeaves: { state: true },
   };
   declare state: SessionState;
   declare now: number;
   declare sheet: Sheet;
   declare loserBack: boolean;
-  declare confirmNew: boolean;
-  declare confirmUndo: boolean;
+  declare settings: Settings;
   declare winnerLeaves: boolean;
 
   #timer: number | undefined;
+  /** The last time left seen on the running ring, to sound the beep once as it crosses. */
+  #seen: { key: string; ms: number } | null = null;
 
   constructor() {
     super();
@@ -59,8 +65,7 @@ export class RcApp extends LitElement {
     this.now = Date.now();
     this.sheet = null;
     this.loserBack = true;
-    this.confirmNew = false;
-    this.confirmUndo = false;
+    this.settings = loadSettings(localStorage);
     this.winnerLeaves = false;
   }
 
@@ -239,12 +244,15 @@ export class RcApp extends LitElement {
     }, 1000);
     void this.#readLink();
     window.addEventListener('hashchange', this.#onHash);
+    this.addEventListener('pointerdown', this.#onTap);
+    void this.#syncWake();
     document.addEventListener('visibilitychange', this.#onVisible);
   }
   override disconnectedCallback(): void {
     window.clearInterval(this.#timer);
     document.removeEventListener('visibilitychange', this.#onVisible);
     window.removeEventListener('hashchange', this.#onHash);
+    this.removeEventListener('pointerdown', this.#onTap);
     super.disconnectedCallback();
   }
   // A link opened in a tab that is already showing the app only changes the # part.
@@ -253,7 +261,69 @@ export class RcApp extends LitElement {
   };
   #onVisible = (): void => {
     this.now = Date.now();
+    void this.#syncWake();
   };
+  // Audio and the wake lock may only start after a tap, so every tap tries.
+  #onTap = (): void => {
+    unlockAudio();
+    void this.#syncWake();
+  };
+  async #syncWake(): Promise<void> {
+    if (this.settings.keepAwake) await holdWake();
+    else await releaseWake();
+  }
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has('now') || changed.has('state')) this.#checkBeep();
+  }
+  #checkBeep(): void {
+    const { shot } = this.state;
+    if (shot === null) {
+      this.#seen = null;
+      return;
+    }
+    const ms = shotRemainingMs(shot, this.settings.shotSeconds * 1000, this.now) ?? 0;
+    const key = `${shot.side}${String(shot.startedAt)}`;
+    const before = this.#seen?.key === key ? this.#seen.ms : null;
+    if (this.settings.shotClock && this.settings.beep && beepDue(before, ms)) beep();
+    this.#seen = { key, ms };
+  }
+
+  #setSettings(next: Settings): void {
+    this.settings = next;
+    saveSettings(localStorage, next);
+    void this.#syncWake();
+  }
+
+  #menuAction(action: MenuAction): void {
+    const close = () => {
+      this.sheet = null;
+    };
+    switch (action) {
+      case 'beep-test':
+        unlockAudio();
+        beep();
+        return;
+      case 'swap':
+        this.#dispatch({ type: 'swapSuits' });
+        close();
+        return;
+      case 'undo':
+        this.#dispatch({ type: 'undo' });
+        close();
+        return;
+      case 'move':
+        void this.#openShare();
+        return;
+      case 'new':
+        clear(localStorage);
+        this.state = load(localStorage);
+        close();
+        return;
+      case 'close':
+        close();
+    }
+  }
 
   #dispatch(event: SessionEvent): void {
     this.now = Date.now();
@@ -366,18 +436,29 @@ export class RcApp extends LitElement {
         <div class="small">${this.state.number > 0 ? 'Waiting for a player' : 'Sign up below'}</div>
       </div>`;
     }
-    const pickable = this.state.phase === 'break' || this.state.phase === 'playing';
+    const { phase, shot } = this.state;
+    const pickable = phase === 'break' || phase === 'playing';
+    // With the shot clock on, a tap during play runs the ring; the suit is set at the break.
+    const ringTap = phase === 'playing' && this.settings.shotClock;
     const s = streak(this.state, p.id);
+    const limit = this.settings.shotSeconds * 1000;
+    const left = shot?.side === side ? shotRemainingMs(shot, limit, this.now) : null;
     return html`<div class="half">
       <button
         class="ball"
         ?disabled=${!pickable}
-        aria-label=${pickable ? `${p.name} has solids` : p.name}
+        aria-label=${ringTap ? `${p.name}, start shot clock` : pickable ? `${p.name} has solids` : p.name}
         @click=${() => {
-          this.#dispatch({ type: 'chooseSuit', solidsId: p.id });
+          if (ringTap) this.#dispatch({ type: 'shotTap', side });
+          else this.#dispatch({ type: 'chooseSuit', solidsId: p.id });
         }}
       >
-        <rc-ball .name=${p.name} .suit=${this.#suit(side)}></rc-ball>
+        <rc-ball
+          .name=${p.name}
+          .suit=${this.#suit(side)}
+          .ring=${left === null ? null : left / limit}
+          ?alarm=${left === 0}
+        ></rc-ball>
       </button>
       <div class="racks">
         <b>${racks(this.state, p.id)}</b> ${racks(this.state, p.id) === 1 ? 'rack' : 'racks'}
@@ -406,6 +487,11 @@ export class RcApp extends LitElement {
         ${formatElapsed(onGame || s.phase === 'choosingNext' ? elapsedMs(s.startedAt, this.now) : 0)}
       </div>
       ${s.phase === 'break' ? html`<div class="hint">Tap the player who has solids</div>` : nothing}
+      ${
+        s.phase === 'playing' && this.settings.shotClock && s.shot === null
+          ? html`<div class="hint">Tap a ball to start the shot clock</div>`
+          : nothing
+      }
       ${
         record !== null && both
           ? html`<div class="small">Tonight</div>
@@ -563,87 +649,22 @@ export class RcApp extends LitElement {
     if (this.sheet?.kind !== 'menu') return nothing;
     const close = () => {
       this.sheet = null;
-      this.confirmNew = false;
-      this.confirmUndo = false;
     };
-    const before = this.state.previous;
-    let body: TemplateResult;
-    if (this.confirmNew) {
-      body = html`<p class="note">This clears tonight's games and the line. It can't be undone.</p>
-        <button
-          class="btn primary"
-          @click=${() => {
-            clear(localStorage);
-            this.state = load(localStorage);
-            close();
-          }}
-        >
-          Yes, start a new session
-        </button>
-        <button
-          class="btn quiet"
-          @click=${() => {
-            this.confirmNew = false;
-          }}
-        >
-          Keep this session
-        </button>`;
-    } else if (this.confirmUndo && before !== null) {
-      body = html`<p class="note">
-          Put the table back as it was before game ${String(before.number)} finished? The result is
-          taken out of tonight's record.
-        </p>
-        <button
-          class="btn primary"
-          @click=${() => {
-            this.#dispatch({ type: 'undo' });
-            close();
-          }}
-        >
-          Yes, undo it
-        </button>
-        <button
-          class="btn quiet"
-          @click=${() => {
-            this.confirmUndo = false;
-          }}
-        >
-          Keep it
-        </button>`;
-    } else {
-      body = html`${
-          canTransfer()
-            ? html`<button
-                class="btn"
-                @click=${() => {
-                  void this.#openShare();
-                }}
-              >
-                Move session to another phone
-              </button>`
-            : ''
-        }
-        <button
-          class="btn"
-          ?disabled=${before === null}
-          @click=${() => {
-            this.confirmUndo = true;
-          }}
-        >
-          Undo last game
-        </button>
-        <button
-          class="btn"
-          @click=${() => {
-            this.confirmNew = true;
-          }}
-        >
-          New session
-        </button>
-        <button class="btn quiet" @click=${close}>Close</button>`;
-    }
     return html`<rc-sheet heading="Menu" @sheet-close=${close}>
-      <div class="col">${body}</div>
+      <rc-menu
+        .settings=${this.settings}
+        .wakeSupported=${wakeSupported()}
+        .canMove=${canTransfer()}
+        .canSwap=${this.state.phase === 'playing' && this.state.solids !== null}
+        .undoGame=${this.state.previous?.number ?? null}
+        build=${__BUILD_ID__}
+        @settings-change=${(e: CustomEvent<Settings>) => {
+          this.#setSettings(e.detail);
+        }}
+        @menu-action=${(e: CustomEvent<MenuAction>) => {
+          this.#menuAction(e.detail);
+        }}
+      ></rc-menu>
     </rc-sheet>`;
   }
 

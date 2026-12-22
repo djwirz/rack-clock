@@ -24,6 +24,7 @@ export function newSession(): SessionState {
     solids: null,
     asking: null,
     results: [],
+    shot: null,
     previous: null,
   };
 }
@@ -66,6 +67,7 @@ function startNext(state: SessionState, id: PlayerId, now: number): SessionState
     breaker: holder,
     solids: null,
     asking: null,
+    shot: null,
   };
 }
 
@@ -155,7 +157,13 @@ function finishWinner(
     phase: state.resumePhase,
     previous: null,
   };
-  const base = { ...state, results: [...state.results, result], solids: null, previous: snapshot };
+  const base = {
+    ...state,
+    results: [...state.results, result],
+    solids: null,
+    shot: null,
+    previous: snapshot,
+  };
 
   if (winnerLeaves) {
     // The winner goes; the loser keeps their half and breaks the next game.
@@ -248,13 +256,20 @@ export function reduce(state: SessionState, event: SessionEvent, now: number): S
     }
     case 'finishOpen':
       if (state.phase !== 'break' && state.phase !== 'playing') return state;
-      return { ...state, phase: 'choosingWinner', resumePhase: state.phase };
+      return { ...state, phase: 'choosingWinner', resumePhase: state.phase, shot: null };
     case 'finishCancel':
       return state.phase === 'choosingWinner' ? { ...state, phase: state.resumePhase } : state;
     case 'finishWinner':
       return finishWinner(state, event.winnerId, event.loserBack, event.winnerLeaves === true, now);
     case 'undo':
       return undo(state);
+    case 'shotTap':
+      if (state.phase !== 'playing' || state[event.side] === null) return state;
+      if (state.shot?.side === event.side) return state;
+      return { ...state, shot: { side: event.side, startedAt: now } };
+    case 'swapSuits':
+      if (state.phase !== 'playing' || state.solids === null) return state;
+      return { ...state, solids: state.solids === 'left' ? 'right' : 'left' };
     case 'decide':
       return decide(state, event.playerId, event.choice, now);
     case 'returnFromCircle':

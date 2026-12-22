@@ -119,8 +119,18 @@ async function play(page: Page): Promise<void> {
   await beat(page, 1400, 'edit-name');
   await page.getByRole('button', { name: 'Cancel' }).click();
 
+  // The shot clock is off by default; turn it on from the menu and start a ring.
   await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('switch', { name: 'Shot clock' }).click();
   await beat(page, 1800, 'menu');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'AV, start shot clock' }).click();
+  await minutes(page, 1, 10);
+  // The ring slides to its new length over a second of real time.
+  await page.waitForTimeout(1300);
+  await beat(page, 2200, 'shot-clock');
+
+  await page.getByRole('button', { name: 'Menu' }).click();
 
   await page.getByRole('button', { name: 'Move session to another phone' }).click();
   await page.getByRole('img', { name: 'QR code of the link' }).waitFor();
