@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { newSession } from '../core/reduce.ts';
+import { decide, finish, run, table } from '../core/testing.ts';
+import { STORAGE_KEY, clear, load, parseSession, save } from './persist.ts';
+import type { KeyValueStore } from './persist.ts';
+
+function fakeStore(initial?: string): KeyValueStore & { data: Map<string, string> } {
+  const data = new Map<string, string>();
+  if (initial !== undefined) data.set(STORAGE_KEY, initial);
+  return {
+    data,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => {
+      data.set(k, v);
+    },
+    removeItem: (k) => {
+      data.delete(k);
+    },
+  };
+}
+
+const states = {
+  empty: newSession(),
+  oneWaiting: table('a'),
+  onTable: table('a', 'b', 'c'),
+  choosingWinner: run([{ type: 'finishOpen' }], table('a', 'b', 'c')),
+  choosingNext: run(finish('a'), table('a', 'b', 'c', 'd')),
+  circled: run([...finish('a'), decide('c', 'circle')], table('a', 'b', 'c', 'd')),
+  dry: run([...finish('a', false)], table('a', 'b')),
+};
+
+describe('save and load', () => {
+  for (const [name, state] of Object.entries(states)) {
+    it(`round-trips: ${name}`, () => {
+      const store = fakeStore();
+      save(store, state);
+      expect(load(store)).toEqual(state);
+    });
+  }
+
+  it('starts a new session when nothing is saved', () => {
+    expect(load(fakeStore())).toEqual(newSession());
+  });
+
+  it('starts a new session from corrupt JSON', () => {
+    expect(load(fakeStore('{nope'))).toEqual(newSession());
+    expect(load(fakeStore('null'))).toEqual(newSession());
+  });
+
+  it('starts a new session from another version', () => {
+    const other = JSON.stringify({ ...states.onTable, v: 2 });
+    expect(load(fakeStore(other))).toEqual(newSession());
+  });
+
+  it('survives a store that throws', () => {
+    const broken: KeyValueStore = {
+      getItem: () => {
+        throw new Error('no');
+      },
+      setItem: () => {
+        throw new Error('full');
+      },
+      removeItem: () => {
+        throw new Error('no');
+      },
+    };
+    expect(() => {
+      save(broken, states.onTable);
+    }).not.toThrow();
+    expect(load(broken)).toEqual(newSession());
+    expect(() => {
+      clear(broken);
+    }).not.toThrow();
+  });
+
+  it('clears', () => {
+    const store = fakeStore();
+    save(store, states.onTable);
+    clear(store);
+    expect(load(store)).toEqual(newSession());
+  });
+});
+
+describe('parseSession rejects inconsistent data', () => {
+  const base = JSON.parse(JSON.stringify(states.choosingNext)) as Record<string, unknown>;
+  const cases: Record<string, (s: Record<string, unknown>) => void> = {
+    'missing field': (s) => {
+      delete s.queue;
+    },
+    'unknown id in the queue': (s) => {
+      s.queue = ['c', 'ghost'];
+    },
+    'queue holds someone on the table': (s) => {
+      s.queue = ['a', 'c', 'd', 'b'];
+    },
+    'someone waiting is not in the queue': (s) => {
+      s.queue = ['c'];
+    },
+    'duplicate in the queue': (s) => {
+      s.queue = ['c', 'c', 'b'];
+    },
+    'asking someone not in line': (s) => {
+      s.asking = 'a';
+    },
+    'bad phase': (s) => {
+      s.phase = 'dancing';
+    },
+    'a game with an empty half': (s) => {
+      s.phase = 'playing';
+    },
+    'bad name length': (s) =>
+      void (s.players = [{ id: 'a', name: 'x'.repeat(21), status: 'playing' }]),
+    'bad solids': (s) => {
+      s.solids = 'middle';
+    },
+    'result with an unknown person': (s) => {
+      s.results = [{ number: 1, winnerId: 'a', loserId: 'ghost', durationMs: 1 }];
+    },
+  };
+  for (const [name, mutate] of Object.entries(cases)) {
+    it(name, () => {
+      const copy = JSON.parse(JSON.stringify(base)) as Record<string, unknown>;
+      mutate(copy);
+      expect(parseSession(copy)).toBeNull();
+    });
+  }
+});
