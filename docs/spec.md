@@ -14,9 +14,9 @@ It is for real use at a real table, so it has to be readable from across the tab
 
 **Device and setup.** One phone, propped on the pool rail, landscape. Open the site and a new session starts. Nothing is saved anywhere but that phone.
 
-**Look.** Dark, forest-green accents. Green balls: solid for one player, striped for the other. Initials sit on the ball where the ball number would be. The ball is plain (neither solid nor striped) until the suit is chosen (see *Start of a game*).
+**Look.** Dark, forest-green accents. Green balls: solid for one player, striped for the other. Initials sit on the ball where the ball number would be. Names are usually initials or a first name, so the ball text shrinks to fit; the ball is plain (neither solid nor striped) until the suit is chosen (see *Start of a game*).
 
-**Start of a game.** The winner of the last game holds the table, so they break (in game 1, the first name on the list, on the left; if the winner gave up the table, the loser breaks). After the break, one UI step picks the suit: who has solids and who has stripes (**assumed:** a "who has solids?" button on the table opens the choice; tapping a player's half answers it and the other gets stripes; see §10.7). The balls then show solid and striped. After that the table needs no interaction until the game ends, except the shot-clock taps when the shot clock is on. The only other control in play is Finish game. The app still does not track pocketed balls.
+**Start of a game.** One screen, the table itself. The winner of the last game holds the table, so they break (in game 1, the first name on the list, on the left; if the winner gave up the table, the loser breaks). The screen says "DW breaks", the game clock is already running, and the suit is chosen on that same screen: the two balls are plain, with the hint "tap the player who has solids" (**assumed** way to pick; the other player gets stripes). Once chosen, the balls show solid and striped and the hint goes. After that the table needs no interaction until the game ends, except the shot-clock taps when the shot clock is on. The only other control in play is Finish game. The app still does not track pocketed balls.
 
 **Layout (three columns, chess-clock style):**
 - *Left and right halves, one per player:* the ball with initials, tonight's racks (games that player has won tonight), and a small win streak ("won 3 in a row").
@@ -26,7 +26,7 @@ It is for real use at a real table, so it has to be readable from across the tab
 
 **Game clock.** Runs by itself from the start of each game. Small, in the middle. It is not a shot clock.
 
-**Finish game.** One button, available at any point once a game has started (including before the suit is picked). It asks who won. The loser goes to the back of the queue; the winner stays on their half. A checkbox on the same question, **Winner gives up the table**, covers the rare case where the winner hands the table to their opponent: the win still counts, but the winner goes to the back of the queue and the loser stays on and breaks. Then it asks about the next person in line, one at a time, until someone is up (§5):
+**Finish game.** One button, available at any point once a game has started (including before the suit is picked). It asks who won. The loser goes to the back of the queue; the winner stays on their half. Two checkboxes sit on the same question. **Loser is back in line** (ticked by default): untick it if the loser is done for the night, and they are removed instead of going to the back. **Winner gives up the table**, covers the rare case where the winner hands the table to their opponent: the win still counts, but the winner goes to the back of the queue and the loser stays on and breaks. Then it asks about the next person in line, one at a time, until someone is up (§5):
 - **Up:** plays now, on the loser's half.
 - **Circle:** keeps first place in line; the person after them plays now. They are marked circled on their chip. When they are back, they tap their chip.
 - **Left:** removed from the queue.
@@ -73,16 +73,16 @@ This is the part the core implements and tests (ADR 0004). People have an id (no
 
 **Finish game.** Pick the winner; the box **Winner gives up the table** is unticked unless ticked. Then:
 1. The result is recorded (with whether the table was given up). The winner's racks and streak grow; the loser's streak is zero. Streaks and racks are derived from results, so giving up the table does not erase a win.
-2. Normally the loser goes to the back of the queue and the winner keeps their half. If the table was given up, it is the other way round: the winner goes to the back and the loser keeps their half. Call the person who stays on the *holder*.
+2. Normally the loser goes to the back of the queue and the winner keeps their half. If the table was given up, it is the other way round: the winner goes to the back and the loser keeps their half. The person going to the back goes there only if the matching box is ticked ("Loser is back in line"; for a given-up table it applies to the winner); otherwise they are marked `gone`, like Left. Call the person who stays on the *holder*.
 3. Walk the queue from the front. Each person who is not circled is asked Up, Circle or Left:
    - **Up:** they take the other half (the one the person sent to the back just left); the next game starts at once (clock restarts, game number up by one) with the winner to break and the suit not yet chosen. The walk stops.
    - **Circle:** they stay where they are in the queue, marked circled, and the walk goes on to the next person.
    - **Left:** they are removed (`gone`); the walk goes on.
 4. A circled person is asked exactly like anyone else, in queue order: Up, Circle or Left. Circled is a marker on the chip, not a different kind of person in the walk. (Decided with Dan, 2026-12-22.)
 5. If the walk runs out with nobody up, the game is `waiting for a player` until someone is added or a circled person returns (and is then asked as in 3, at once).
-6. **Assumed:** if the loser is the only person in the queue, nobody else is asked: it is a rematch, and the loser is up. (The alternative, asking the loser Up/Circle/Left, is odd.)
+6. **Assumed:** if the person who went to the back is the only one in the queue, nobody else is asked: it is a rematch and they are up. If the queue is empty (nobody rejoined), the game waits for a player (5).
 
-**Choosing the suit.** In phase `break`, a button on the table offers the choice of who has solids. Picking one sets `suit`, moves the phase to `playing`, and dismisses the prompt. A mis-pick can be corrected from the table (a swap control) until the game ends. Choosing the suit does not start or stop any clock. Finish game works in either phase; if the game ends before a suit is chosen the balls stay plain and the result is recorded as usual.
+**Choosing the suit.** In phase `break`, tapping a player's half says that player has solids; the other has stripes. That sets `suit` and moves the phase to `playing`. A mis-pick can be corrected by tapping the other half until the game ends (**assumed**). Choosing the suit does not start or stop any clock. Finish game works in either phase; if the game ends before a suit is chosen the balls stay plain and the result is recorded as usual.
 
 **Circled person returns** (taps their chip while the game is on): they stop being circled and are first in line for the *next* game. The game in progress is not touched. At the next Finish game they are asked like anyone else in the queue, and since a circled person keeps first place, they are asked first.
 
@@ -90,9 +90,9 @@ This is the part the core implements and tests (ADR 0004). People have an id (no
 
 **Leaving mid-game.** Not handled on purpose: if someone has to go, the game is simply finished with a winner. (Decided with Dan.)
 
-**Edit and add.** Tap a chip: edit initials, or remove. Tap plus: add initials, to the back of the queue (people are usually added after losing). **Assumed:** initials are one to three letters, uppercase, not unique. Recent initials are tonight's, most recent first, excluding people already waiting or playing.
+**Edit and add.** Tap a chip: edit the name, or remove. Tap plus: add a name, to the back of the queue. **Decided:** a name is up to 12 characters, kept as typed (usually initials or a first name); duplicates are allowed because people have ids. Ball and chip text shrink to fit, and a chip cuts long names short. Recent initials are tonight's, most recent first, excluding people already waiting or playing.
 
-**Shot clock** (only when on in the menu). Apart from this, the table takes no taps during play. A player taps their ball: their ring starts and fills down over the set time. Tapping the other ball ends that turn and starts the other's ring, like a chess clock. The 10-second beep (if on) sounds when 10 seconds remain. At zero the ring stays empty and red; nothing else happens, no forfeit, no extension. **Assumed**, §10.
+**Shot clock** (only when on in the menu). Apart from this, the table takes no taps during play. A player taps their ball: their ring starts and fills down over the set time. Tapping the other ball ends that turn and starts the other's ring, like a chess clock. The 10-second beep (if on) sounds when 10 seconds remain. At zero the ring goes empty with a red glow; nothing else happens, no forfeit, no extension, no sound. The point is to put the time in people's heads (decided with Dan).
 
 **Game clock.** Shown as minutes and seconds from `startedAt`. Derived from timestamps, so a sleeping or throttled phone loses nothing.
 
@@ -100,6 +100,7 @@ This is the part the core implements and tests (ADR 0004). People have an id (no
 
 ## 6. Phone realities
 
+- **iOS Safari is the priority device.** Android is best effort. iOS drives these choices: no orientation lock, audio only after a tap, Screen Wake Lock needs a recent iOS (16.4 or later) and has been unreliable in home-screen apps, so slice 4 needs a fallback and a real-phone check. Safari may also clear storage for a site not opened in a while, and adding the site to the home screen helps.
 - **Orientation:** web pages cannot reliably lock rotation (iOS Safari does not allow it). In portrait the app shows a "turn your phone" screen and keeps the session.
 - **Screen awake:** the Screen Wake Lock API, requested after a tap and re-requested when the page becomes visible again. If the browser lacks it, the menu says so rather than pretending.
 - **Sound:** browsers only allow audio after a tap. The audio context is unlocked on the first tap (starting a ring is one), and the menu's beep toggle plays a test beep.
@@ -109,11 +110,10 @@ This is the part the core implements and tests (ADR 0004). People have an id (no
 
 ## 7. Screens
 
-1. **Table** (the only main screen): the three columns and the queue strip.
-2. **Suit choice:** a "who has solids?" button on the table, which opens the two halves as answers and disappears once answered.
-3. **Add/edit sheet:** initials field, recent initials as chips, remove.
-4. **Finish game:** a sheet that asks who won, then asks Up, Circle or Left for each next person.
-5. **Menu:** shot clock (on/off, time), beep, keep awake, New session, build id.
+1. **Table** (the only main screen): the three columns and the queue strip. The break and the suit choice happen here, not on another screen.
+2. **Add/edit sheet:** initials field, recent initials as chips, remove.
+3. **Finish game:** a sheet that asks who won, then asks Up, Circle or Left for each next person.
+4. **Menu:** shot clock (on/off, time), beep, keep awake, New session, build id.
 
 Mockups were drawn in the shaping chat and are not in the repo; slice 1 turns them into the first deployed screen.
 
@@ -148,6 +148,12 @@ Slice 1 stays small by keeping to what an evening needs; the order of 2 to 6 can
 - **Winner gives up the table:** a checkbox on the winner question, since it is rare (§2, §5). Check the reading below.
 - **Leaving or replacing a player mid-game:** doesn't happen; the game is just finished.
 - **Who breaks game 1:** the first name on the list.
+- **Loser back in line:** a checkbox on the winner question, ticked by default (§2, §5).
+- **Undo depth:** one level.
+- **Names:** up to 12 characters, kept as typed; shrink to fit.
+- **Shot clock at zero:** a red glow, nothing else.
+- **Suit choice:** on the table's break screen, no separate screen.
+- **Test phones:** iOS first.
 - **UI layer:** Lit from slice 1, as long as it doesn't slow the prototype (ADR 0003).
 - **Name:** rack-clock stays; the Pages URL is `https://djwirz.github.io/rack-clock/`.
 - **Demo media:** the repo should look good and show the app with GIFs of a standard game and screenshots of each area, regenerated as the app changes (ADR 0006).
@@ -155,12 +161,8 @@ Slice 1 stays small by keeping to what an evening needs; the order of 2 to 6 can
 
 ### Open (each has a default, used above)
 1. **Check: "gives up the table".** Read as: the winner's win counts, but the winner goes to the back of the line and the loser stays on and breaks. If it means only that the loser breaks and both stay on, say so; it changes one rule.
-2. **Loser alone in line:** automatic rematch (default), or ask them anyway?
-3. **Undo depth:** one level, the last finish (default), or several?
-4. **Initials rules:** one to three letters, duplicates allowed (default), or must be unique tonight?
-5. **Shot clock at zero:** stays empty and red, nothing else (default); or a beep, or a nudge? Tapping the opponent's ball ends your turn (default), or is there a separate "end turn"?
-6. **Suit choice:** "suit" is read as solids/stripes. A "who has solids?" button on the table, answered by tapping the half that has solids (default); no automatic pop-up, so it never covers a shot. Should the shot clock's first ring wait until the suit is chosen? A mis-pick can be swapped until the game ends.
-7. **Observability.** No analytics (default), or a privacy-friendly counter to see whether strangers use it?
-8. **Test phones:** iOS Safari, Android Chrome, both? Wake lock and audio differ.
-9. **Licence:** MIT, copied from token-keeper (default).
-10. **Demo media format.** GIFs of a standard game in the README (default), plus still screenshots of the table, the finish flow, the suit choice, the menu and the queue sheet. Is a short MP4 for sharing in chat also wanted, since GIFs are large and phones in group chats often prefer video?
+2. **Tapping the ball to choose the suit.** Tap the half of the player who has solids (default). Does the shot clock's first ring wait until the suit is chosen? Tapping a ball does two jobs when the shot clock is on (start a ring) and during the break (choose a suit); the break phase is the only time the second applies, so they shouldn't clash, but this is worth trying on a phone.
+3. **Observability.** No analytics (default), or a privacy-friendly counter to see whether strangers use it?
+4. **Licence:** MIT, copied from token-keeper (default).
+5. **Demo media format.** GIFs of a standard game in the README (default), plus still screenshots of the table, the finish flow, the break and suit choice, the menu and the queue sheet. Is a short MP4 for sharing in chat also wanted?
+6. **Longer names.** Twelve characters is the cap. It could be more, but the ball and chips get small; twelve is enough for a first name.

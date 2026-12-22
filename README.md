@@ -23,8 +23,8 @@ Open the site on a phone, prop it on the rail, and play.
 | **Two halves** | One per player: a green ball with their initials on it, tonight's racks, and a small "won 2 in a row". |
 | **The middle** | Game number, the game clock (it runs by itself), and tonight's head-to-head. |
 | **The queue** | A forest-green strip along the bottom: initials chips for who's next. Tap one to edit, tap **+** to add. Recently used initials are offered as chips. |
-| **Break and suit** | The winner holds the table and breaks. One tap says who has solids; the balls turn solid and striped, and the table stays quiet until the game ends. |
-| **Finish game** | Who won? The loser goes to the back of the line. Then the next person is asked: **Up** (plays now), **Circle** (keeps their place, the next person plays), or **Left** (removed). |
+| **Break and suit** | The winner holds the table and breaks. The same screen shows who breaks; tap the player who has solids and the balls turn solid and striped. The table then stays quiet until the game ends. |
+| **Finish game** | Who won? The loser goes to the back of the line. Tick a box if the loser isn't staying. Then the next person is asked: **Up** (plays now), **Circle** (keeps their place, the next person plays), or **Left** (removed). |
 | **Undo** | A wrong winner is one tap to take back. |
 | **Shot clock** | Off by default. When on, a plain ring around the active player's ball; tap your ball to start it. Optional 10-second beep. |
 

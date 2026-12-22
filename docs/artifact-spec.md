@@ -17,9 +17,9 @@ This list is a result of the design, not a target for it. No skills score gates 
 ## Scope
 - **Must have:**
   - Landscape chess-clock layout: two halves with a green ball and initials, tonight's racks, small win streak; middle column with game number, game clock (runs by itself) and tonight's head-to-head; bottom queue strip.
-  - Start of game: the previous winner breaks; one step picks who has solids and who has stripes, then no more interaction until the game ends (except shot-clock taps when it is on).
+  - Start of game: the previous winner breaks; the same screen picks who has solids and who has stripes, then no more interaction until the game ends (except shot-clock taps when it is on).
   - Queue of initials chips: tap a chip to edit, plus at the end to add, recently used initials offered as chips.
-  - Finish game: who won (loser to the back), with a box for the winner giving up the table, then Up, Circle or Left for each next person in line, circled people included. Undo for the last game.
+  - Finish game: who won (loser to the back), with a box for the loser not rejoining the line and one for the winner giving up the table, then Up, Circle or Left for each next person in line, circled people included. Undo for the last game.
   - Menu: shot clock (off by default, settable time, about two minutes), 10-second beep (off by default), keep screen awake (on), New session.
   - Tonight-only records kept on the phone; opening the site starts a session; nothing carries over.
   - Deployed on a free static host; tests and CI.
@@ -45,7 +45,7 @@ This list is a result of the design, not a target for it. No skills score gates 
 - **Budget:** nothing. Free hosting, free CI, no paid services.
 - **Data:** only initials typed on the phone, stored on the phone. No private data, no employer data.
 - **Privacy:** no network calls at run time, no analytics, no cookies.
-- **Devices:** a phone in landscape, propped on a rail. iOS Safari and Android Chrome. Wake lock and audio rules differ between them (spec §6).
+- **Devices:** a phone in landscape, propped on a rail. iOS Safari first, Android Chrome best effort. Wake lock and audio rules differ between them (spec §6).
 
 ## Quality plan
 - **Tests:** unit and property tests on the pure core (queue, finish game, circle, head-to-head, streaks, clocks, saved-state loading); a few UI tests; one end-to-end test on a landscape phone viewport.
