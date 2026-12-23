@@ -24,3 +24,6 @@ It is the smallest change that gives friends a gentle front door without risking
 ## Consequences
 - The guide's addresses (`/guide/`, `/guide/player/`, `/guide/director/`, `/guide/under-the-hood/`) are shared, so they should keep working; if the page moves, leave a short page behind that points to the new one.
 - The guide's words are another thing to keep true as match mode and the tournament app change.
+
+## Revision (2026-12-24)
+The "no scripts" line is relaxed for one page: `/guide/invited/` has a 15-line script file (`invited.js`) so an invite link's token, which sits in the page's `#` part and so is never sent to any server, can be put into a button that opens the tournament app's invite page. The page's policy allows only its own script, no network (`connect-src 'none'`) and no referrer, and an end-to-end test checks that the token appears in no request. Every other guide page stays script-free.

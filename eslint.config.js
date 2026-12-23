@@ -55,5 +55,10 @@ export default tseslint.config(
     files: ['sw/*.js'],
     languageOptions: { globals: { ...globals.serviceworker, __FILES__: 'readonly' } },
   },
+  {
+    // The guide's one small script runs in the browser.
+    files: ['public/guide/**/*.js'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
   { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked },
 );
