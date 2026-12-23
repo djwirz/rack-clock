@@ -199,5 +199,7 @@ Dan's new priority (2026-12-23), ahead of slices 8 and 9. The clock gains a **ma
 
 **Order.** The match contract, the bracket engine and the backend foundation can be built in parallel in their own repos; then match mode in the clock, the tournament app, and the clock's sync. What a friend can first try: single elimination, race to N, report and confirm, director edits, the clock in match mode.
 
+**The guide.** Friends who are not coders get a plain-words guide, static pages at `/guide/` on the same site, with a "under the hood" map at the end (ADR 0011). The tournament pages in it say "coming" until the app exists, and are updated as it does.
+
 **Open, with defaults.** US numbers only; numbers visible within a shared tournament unless hidden; alternate break as the suggested default (the BCA rule; the WPA default is winner breaks, and a tournament may choose); guests can watch by link.
 

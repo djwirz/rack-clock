@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.core.json && tsc -p tsconfig.scripts.json",
     "media": "node scripts/media.ts",
+    "guide:media": "node scripts/guide-media.ts",
     "icons": "node scripts/icons.ts",
     "e2e": "playwright test",
     "size": "node scripts/size.ts"
