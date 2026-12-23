@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@djwirzz/pool-match':
+        specifier: 0.1.1
+        version: 0.1.1
       lit:
         specifier: 3.3.3
         version: 3.3.3
@@ -254,6 +257,10 @@ packages:
 
   '@cacheable/utils@2.5.2':
     resolution: {integrity: sha512-tg+/fHidqcD3cDa1n3CzrGjCVL9UzxP4UORvMgNtR1qSa3k95v8qkD3JfigHJwkoyec3ewI4pDlSIvWbs709pQ==}
+
+  '@djwirzz/pool-match@0.1.1':
+    resolution: {integrity: sha512-g4cmyvoUdCBC7QtXdVkhfEYaciNwxKqJEQYyM3b75xt0iLH1asfiKZit+DK6PD1lGsiM4N6M5Tyyu2CoVsF8XA==}
+    engines: {node: '>=22.18'}
 
   '@eslint-community/eslint-utils@4.10.1':
     resolution: {integrity: sha512-cuadcxVFE8sDK6iWJbs8Sn0av2Nrh2QSGQhVlBW9AaAHqHwjWsZHT8LJ4hFGPh7ASBV2deFdM7H/DPjulmh8rg==}
@@ -1133,6 +1140,8 @@ snapshots:
     dependencies:
       hashery: 3.0.6
       keyv: 5.6.0
+
+  '@djwirzz/pool-match@0.1.1': {}
 
   '@eslint-community/eslint-utils@4.10.1(eslint@10.17.0)':
     dependencies:

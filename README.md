@@ -3,7 +3,7 @@
 # 🎱 rack-clock
 
 **A scoreboard for 8-ball you prop on the pool rail.**<br>
-A phone in landscape, laid out like a chess clock, with a winner-stays-on queue.
+A phone in landscape, laid out like a chess clock, with a winner-stays-on queue, and a quick **match mode** (race to N) for a scored match.
 
 ![status: prototype in planning](https://img.shields.io/badge/status-planning-2a8a57)
 ![no backend](https://img.shields.io/badge/backend-none-143d29)
@@ -31,7 +31,7 @@ Open the site on a phone, prop it on the rail, and play.
 | **Move to another phone** | Lost and don't want to leave your phone on the rail? A QR code or a link carries the session to another phone. No server: it travels inside the link. |
 | **Shot clock** | Off by default. When on, a plain ring around the active player's ball; tap your ball to start it. Optional 10-second beep. |
 
-In casual use everything stays on the phone. No accounts, no server, nothing carries over; tonight's records are tonight's. (Tournaments will add an optional match mode that reports to a separate system.) Anyone can open the site and start their own session. 8-ball only.
+In casual use everything stays on the phone. No accounts, no server, nothing carries over; tonight's records are tonight's. (Match mode is a separate, optional session on the phone; a later tournament system will take its results.) Anyone can open the site and start their own session. 8-ball only.
 
 ## A look around
 
@@ -52,6 +52,15 @@ Names usually get added with the phone upright, so portrait has its own layout: 
 |---|---|---|
 | ![Upright: break](docs/media/portrait-break.png) | ![Upright: playing](docs/media/portrait-playing.png) | ![Upright: adding a name](docs/media/portrait-add-name.png) |
 | ![Upright: who won](docs/media/portrait-finish.png) | ![Upright: menu](docs/media/portrait-menu.png) | |
+
+### Match mode
+
+Menu, then **Quick match**: two names, a race to N (first to N racks), and optionally how the break is shown (alternate, winner breaks, loser breaks). The break rule is only shown, never enforced, and who breaks first can be changed any time. A match is its own session: the casual table is untouched, and several matches can be kept on one phone. When someone reaches N the result is shown as provisional; confirming it is the tournament app's job, and nothing is sent anywhere from here. Scoring comes from the [`@djwirzz/pool-match`](https://www.npmjs.com/package/@djwirzz/pool-match) contract.
+
+| | | |
+|---|---|---|
+| ![Quick match setup](docs/media/match-setup.png) | ![A match in play, 2 to 1](docs/media/match-playing.png) | ![A finished match, provisional](docs/media/match-provisional.png) |
+| ![Upright: setup](docs/media/portrait-match-setup.png) | ![Upright: in play](docs/media/portrait-match-playing.png) | ![Upright: provisional](docs/media/portrait-match-provisional.png) |
 
 ## How a game flows
 
@@ -97,7 +106,8 @@ Prototype first, then move the reusable parts into parts-bin.
 | 5 | Menu and clocks: shot-clock ring, beep, keep awake | done |
 | 6 | Portrait layout | done |
 | 7 | Installable, offline, checked | done |
-| T | Tournaments: a match mode here, a separate tournament system ([spec §12](docs/spec.md), [ADR 0010](docs/adr/0010-match-mode-and-the-tournament-backend.md)) | next |
+| T1 | Match mode in the clock: a quick match, race to N, scored with `@djwirzz/pool-match`, no backend ([spec §12](docs/spec.md), [ADR 0010](docs/adr/0010-match-mode-and-the-tournament-backend.md), [ADR 0011](docs/adr/0011-match-sessions-and-the-pinned-contract.md)) | done |
+| T | The tournament app and the clock's sync, in other repositories | next |
 | 8 | Case study and polish | after T |
 | 9 | Factor reusable pieces out into parts-bin | after T |
 
@@ -105,7 +115,7 @@ Prototype first, then move the reusable parts into parts-bin.
 
 - [Spec](docs/spec.md): the rules in detail, phone realities, slice plan and open questions
 - [Artifact spec](docs/artifact-spec.md)
-- [Decisions](docs/adr/): ADRs 0001 to 0006
+- [Decisions](docs/adr/): ADRs 0001 to 0011
 
 Built with [Claude Code](https://claude.com/claude-code), in the open: each PR says how AI was used and what it got wrong.
 

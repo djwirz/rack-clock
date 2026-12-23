@@ -234,6 +234,39 @@ async function portrait(browser: Browser): Promise<void> {
   await context.close();
 }
 
+/** A quick match, on the rail and upright: screenshots only. */
+async function matchShots(browser: Browser): Promise<void> {
+  for (const [prefix, viewport] of [
+    ['match', { width: WIDTH, height: HEIGHT }],
+    ['portrait-match', { width: 390, height: 844 }],
+  ] as const) {
+    const context = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch: true });
+    await context.clock.install({ time: new Date('2026-12-22T20:00:00') });
+    const page = await context.newPage();
+    await page.goto(url);
+    const shoot = async (name: string): Promise<void> => {
+      await page.waitForTimeout(150);
+      writeFileSync(resolve(out, `${name}.png`), await page.screenshot({ type: 'png' }));
+    };
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await sheet(page, 'Quick match').click();
+    await page.getByRole('textbox', { name: 'First player' }).fill('DJW');
+    await page.getByRole('textbox', { name: 'Second player' }).fill('RK');
+    await page.getByRole('button', { name: 'Shorter race' }).click();
+    await page.getByRole('button', { name: 'Shorter race' }).click();
+    await page.getByRole('button', { name: 'Alternate' }).click();
+    await shoot(`${prefix}-setup`);
+    await page.getByRole('button', { name: 'Start match' }).click();
+    for (const w of ['DJW', 'RK', 'DJW']) {
+      await page.getByRole('button', { name: `${w} won the rack` }).click();
+    }
+    await shoot(`${prefix}-playing`);
+    await page.getByRole('button', { name: 'DJW won the rack' }).click();
+    await shoot(`${prefix}-provisional`);
+    await context.close();
+  }
+}
+
 mkdirSync(out, { recursive: true });
 await build({ root, logLevel: 'warn' });
 const server = await preview({ root, logLevel: 'warn', preview: { port: 4179, open: false } });
@@ -259,6 +292,7 @@ try {
   await page.clock.pauseAt(new Date('2026-12-22T20:01:00'));
   await play(page);
   await portrait(browser);
+  await matchShots(browser);
   for (const [w, h] of [
     [390, 844],
     [320, 568],
