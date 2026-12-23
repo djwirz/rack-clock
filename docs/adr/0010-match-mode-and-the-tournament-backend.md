@@ -21,6 +21,14 @@ Option 2.
 - **Content-Security-Policy:** ADR 0009's `connect-src 'self'` is relaxed to also allow the tournament backend's address, and only in the build that has match mode. The service worker keeps passing every request outside our own files straight through.
 - **Personal data stays out of the clock.** The clock still holds only what is typed on the phone. Phone numbers live in the tournament system, under its own rules (shown to others in a shared tournament unless the person hides them; never in logs, URLs or the repository).
 
+## Revision (2026-12-23, later the same day)
+Dan's later decisions refine the above without reversing it; the Decision text stays as written.
+- **The break rule is optional and not enforced.** The clock only shows who breaks, when a rule is set; nothing stops anyone. The group picks who breaks rack 1 and can change it.
+- **One reporter per match, confirmed by the other player.** The first player to score a rack is the reporter; a finished match is provisional until the other player confirms. (Where the text above says "the other player or the director", the director's fix is the tournament system's rule, not a second kind of confirmation.)
+- **No `#m=` link in v0.1.** A match is typed in on the phone; a tournament match is opened signed in. "From a link" above is withdrawn for now.
+- **Text notifications are a later stage.**
+- **Built:** slice T1, match mode with no backend; see ADR 0011.
+
 ## Why
 The product that made this clock worth building (an evening at a table, no signal, no sign-in) has to keep working exactly as it does. A tournament is a different product with a different failure mode (a stale or paused server, a wrong score nobody can fix), and keeping it separate lets each be iterated and released on its own. Reporting after every rack is the natural grain of the data we already have.
 

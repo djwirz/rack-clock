@@ -10,9 +10,9 @@ const dist = resolve(import.meta.dirname, '..', 'dist');
 
 // Measured when the budget was set: scripts about 23 KB, whole site about 153 KB (gzip; most of the rest is the app icons).
 const BUDGET = { scripts: 32 * 1024, site: 200 * 1024 } as const;
-// The guide (ADR 0011) is counted apart, and is never in the offline copy. Measured when the budget was set:
-// about 330 KB gzip, mostly the demo GIF and three screenshots; the limit is that plus about a third.
-const GUIDE_BUDGET = 460 * 1024;
+// The guide (ADR 0012) is counted apart, and is never in the offline copy. Measured when the budget was set:
+// about 400 KB gzip, mostly the demo GIF and a few screenshots; the limit is that plus about a third.
+const GUIDE_BUDGET = 540 * 1024;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

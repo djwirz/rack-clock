@@ -1,9 +1,19 @@
 import { LitElement, css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import { beepDue, elapsedMs, formatElapsed, shotRemainingMs } from '../core/clock.ts';
+import { newMatch, matchState, scoreRack, setFirstBreaker, undoRack } from '../core/match.ts';
+import type { MatchSession } from '../core/match.ts';
 import { reduce } from '../core/reduce.ts';
 import { headToHead, racks, recentNames, streak } from '../core/stats.ts';
 import type { Choice, Player, PlayerId, SessionEvent, SessionState, Side } from '../core/types.ts';
+import {
+  deleteMatch,
+  getActive,
+  listMatches,
+  loadMatch,
+  saveMatch,
+  setActive,
+} from '../store/matches.ts';
 import { clear, load, save } from '../store/persist.ts';
 import { loadSettings, saveSettings } from '../store/settings.ts';
 import type { Settings } from '../store/settings.ts';
@@ -16,12 +26,15 @@ import {
 } from '../transfer/codec.ts';
 import './rc-ball.ts';
 import './rc-name-sheet.ts';
+import './rc-match.ts';
+import './rc-match-setup.ts';
 import './rc-menu.ts';
 import './rc-queue.ts';
 import './rc-share.ts';
 import './rc-sheet.ts';
 import type { Suit } from './rc-ball.ts';
 import { beep, unlockAudio } from './audio.ts';
+import type { MatchStart } from './rc-match-setup.ts';
 import type { MenuAction } from './rc-menu.ts';
 import { buttons, tokens } from './styles.ts';
 import { holdWake, releaseWake, wakeSupported } from './wake.ts';
@@ -29,6 +42,8 @@ import { holdWake, releaseWake, wakeSupported } from './wake.ts';
 type Sheet =
   | { kind: 'name'; id: PlayerId | null }
   | { kind: 'menu' }
+  | { kind: 'match-setup' }
+  | { kind: 'match-list' }
   | { kind: 'share'; link: string; failed: boolean }
   | { kind: 'import'; state: SessionState | null; decodedAt: number }
   | null;
@@ -47,6 +62,8 @@ export class RcApp extends LitElement {
     loserBack: { state: true },
     settings: { state: true },
     winnerLeaves: { state: true },
+    match: { state: true },
+    saved: { state: true },
   };
   declare state: SessionState;
   declare now: number;
@@ -54,6 +71,10 @@ export class RcApp extends LitElement {
   declare loserBack: boolean;
   declare settings: Settings;
   declare winnerLeaves: boolean;
+  /** The match on the table, or null for the casual table. */
+  declare match: MatchSession | null;
+  /** Saved matches, for the menu's count and list. */
+  declare saved: MatchSession[];
 
   #timer: number | undefined;
   /** The last time left seen on the running ring, to sound the beep once as it crosses. */
@@ -67,6 +88,9 @@ export class RcApp extends LitElement {
     this.loserBack = true;
     this.settings = loadSettings(localStorage);
     this.winnerLeaves = false;
+    this.saved = listMatches(localStorage);
+    const active = getActive(localStorage);
+    this.match = active === null ? null : loadMatch(localStorage, active);
   }
 
   static override styles = [
@@ -390,6 +414,13 @@ export class RcApp extends LitElement {
       case 'move':
         void this.#openShare();
         return;
+      case 'match-new':
+        this.sheet = { kind: 'match-setup' };
+        return;
+      case 'match-list':
+        this.saved = listMatches(localStorage);
+        this.sheet = { kind: 'match-list' };
+        return;
       case 'new':
         clear(localStorage);
         this.state = load(localStorage);
@@ -398,6 +429,104 @@ export class RcApp extends LitElement {
       case 'close':
         close();
     }
+  }
+
+  /** Show this match (or the casual table for null) and remember which. */
+  #openMatch(m: MatchSession | null): void {
+    this.match = m;
+    setActive(localStorage, m?.id ?? null);
+    this.saved = listMatches(localStorage);
+  }
+
+  #changeMatch(m: MatchSession): void {
+    this.match = m;
+    saveMatch(localStorage, m);
+    this.saved = listMatches(localStorage);
+  }
+
+  #startMatch(start: MatchStart): void {
+    const [pa, pb] = [newId(), newId()];
+    const m = newMatch(
+      {
+        id: newId(),
+        players: [
+          { id: pa, name: start.names[0] },
+          { id: pb, name: start.names[1] },
+        ],
+        raceTo: start.raceTo,
+        ...(start.breakRule === undefined ? {} : { breakRule: start.breakRule }),
+        firstBreaker: start.firstBreaker,
+      },
+      Date.now(),
+    );
+    this.sheet = null;
+    if (m === null) return;
+    saveMatch(localStorage, m);
+    this.#openMatch(m);
+  }
+
+  #matchSetupSheet(): TemplateResult | typeof nothing {
+    if (this.sheet?.kind !== 'match-setup') return nothing;
+    const close = () => {
+      this.sheet = null;
+    };
+    return html`<rc-sheet heading="Quick match" top @sheet-close=${close}>
+      <rc-match-setup
+        @match-start=${(e: CustomEvent<MatchStart>) => {
+          this.#startMatch(e.detail);
+        }}
+        @sheet-close=${close}
+      ></rc-match-setup>
+    </rc-sheet>`;
+  }
+
+  #matchListSheet(): TemplateResult | typeof nothing {
+    if (this.sheet?.kind !== 'match-list') return nothing;
+    const close = () => {
+      this.sheet = null;
+    };
+    return html`<rc-sheet heading="Matches on this phone" @sheet-close=${close}>
+      <div class="col">
+        ${this.saved.map((m) => {
+          const s = matchState(m);
+          const [p1, p2] = m.setup.players;
+          return html`<button
+            class="btn"
+            @click=${() => {
+              this.#openMatch(m);
+              close();
+            }}
+          >
+            ${p1.name} ${String(s.score[0])}–${String(s.score[1])}
+            ${p2.name}${s.status === 'inProgress' ? '' : ' (provisional)'}
+          </button>`;
+        })}
+        <button class="btn quiet" @click=${close}>Close</button>
+      </div>
+    </rc-sheet>`;
+  }
+
+  #matchView(m: MatchSession): TemplateResult {
+    return html`<rc-match
+        .match=${m}
+        @match-rack=${(e: CustomEvent<string>) => {
+          this.#changeMatch(scoreRack(m, e.detail, newId(), Date.now()));
+        }}
+        @match-undo=${() => {
+          this.#changeMatch(undoRack(m));
+        }}
+        @match-first=${(e: CustomEvent<string>) => {
+          this.#changeMatch(setFirstBreaker(m, e.detail));
+        }}
+        @match-back=${() => {
+          this.#openMatch(null);
+        }}
+        @match-end=${() => {
+          deleteMatch(localStorage, m.id);
+          this.#openMatch(null);
+        }}
+      ></rc-match>
+      ${this.#importSheet()}`;
   }
 
   #dispatch(event: SessionEvent): void {
@@ -737,6 +866,7 @@ export class RcApp extends LitElement {
         .wakeSupported=${wakeSupported()}
         .canMove=${canTransfer()}
         .canSwap=${this.state.phase === 'playing' && this.state.solids !== null}
+        .matchCount=${this.saved.length}
         .undoGame=${this.state.previous?.number ?? null}
         build=${__BUILD_ID__}
         @settings-change=${(e: CustomEvent<Settings>) => {
@@ -750,6 +880,7 @@ export class RcApp extends LitElement {
   }
 
   override render(): TemplateResult {
+    if (this.match !== null) return this.#matchView(this.match);
     // Before the first game the strip is the sign-up list: the first two will play.
     const ids =
       this.state.number === 0
@@ -781,7 +912,7 @@ export class RcApp extends LitElement {
         }}
       ></rc-queue>
       ${this.#finishSheet()} ${this.#nameSheet()} ${this.#menuSheet()} ${this.#shareSheet()}
-      ${this.#importSheet()}
+      ${this.#importSheet()} ${this.#matchSetupSheet()} ${this.#matchListSheet()}
     `;
   }
 }

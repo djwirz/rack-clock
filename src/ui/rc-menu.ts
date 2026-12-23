@@ -5,7 +5,8 @@ import { MAX_SHOT_SECONDS, MIN_SHOT_SECONDS, SHOT_STEP_SECONDS } from '../store/
 import type { Settings } from '../store/settings.ts';
 import { buttons } from './styles.ts';
 
-export type MenuAction = 'undo' | 'swap' | 'move' | 'new' | 'beep-test' | 'close';
+export type MenuAction =
+  'undo' | 'swap' | 'move' | 'new' | 'beep-test' | 'close' | 'match-new' | 'match-list';
 
 /** The menu: settings on the left, what to do with the session on the right. */
 export class RcMenu extends LitElement {
@@ -14,6 +15,7 @@ export class RcMenu extends LitElement {
     wakeSupported: { type: Boolean },
     canMove: { type: Boolean },
     canSwap: { type: Boolean },
+    matchCount: { type: Number },
     undoGame: { attribute: false },
     build: { type: String },
     confirm: { state: true },
@@ -22,6 +24,8 @@ export class RcMenu extends LitElement {
   declare wakeSupported: boolean;
   declare canMove: boolean;
   declare canSwap: boolean;
+  /** How many saved matches there are. */
+  declare matchCount: number;
   /** The number of the game Undo would put back, or null if there is nothing to undo. */
   declare undoGame: number | null;
   declare build: string;
@@ -32,6 +36,7 @@ export class RcMenu extends LitElement {
     this.wakeSupported = false;
     this.canMove = false;
     this.canSwap = false;
+    this.matchCount = 0;
     this.undoGame = null;
     this.build = '';
     this.confirm = null;
@@ -284,6 +289,26 @@ export class RcMenu extends LitElement {
                   }}
                 >
                   Move session to another phone
+                </button>`
+              : nothing
+          }
+          <button
+            class="btn"
+            @click=${() => {
+              this.#act('match-new');
+            }}
+          >
+            Quick match
+          </button>
+          ${
+            this.matchCount > 0
+              ? html`<button
+                  class="btn"
+                  @click=${() => {
+                    this.#act('match-list');
+                  }}
+                >
+                  Matches (${String(this.matchCount)})
                 </button>`
               : nothing
           }

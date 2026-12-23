@@ -1,4 +1,4 @@
-# ADR-0011: A plain-words guide for friends, as static pages at /guide/
+# ADR-0012: A plain-words guide for friends, as static pages at /guide/
 
 - Status: accepted
 - Date: 2026-12-23

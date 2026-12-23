@@ -33,7 +33,13 @@ function half(name: string): void {
   writeFileSync(to(name), PNG.sync.write(out, { colorType: 2 }));
 }
 
-for (const name of ['playing.png', 'finish-who-won.png', 'portrait-playing.png']) {
+for (const name of [
+  'playing.png',
+  'finish-who-won.png',
+  'portrait-playing.png',
+  'match-playing.png',
+  'match-provisional.png',
+]) {
   half(name);
 }
 copyFileSync(from('standard-game.gif'), to('standard-game.gif'));
