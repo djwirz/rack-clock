@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0c1310" />
+    <title>You've been invited: rack-clock guide</title>
+    <link rel="stylesheet" href="../guide.css" />
+    <script type="module" src="invited.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="../">rack-clock guide</a>
+      <a href="../player/">Playing</a>
+      <a href="../director/">Running one</a>
+    </header>
+    <main>
+      <h1>You've been invited</h1>
+      <p class="lead">
+        A friend is running a pool tournament and wants you in it. Welcome. This takes a minute.
+      </p>
+
+      <div id="has-link" hidden>
+        <p>Your personal invite is ready. Tap the button and you'll land in the tournament.</p>
+      </div>
+      <a id="open" class="big" href="#" rel="noreferrer" hidden>Open my invite</a>
+
+      <div id="no-link" class="note" hidden>
+        <strong>This page needs your personal link.</strong> Open the link from the text you were
+        sent, rather than this page on its own. If that doesn't work, ask your director for a new
+        link.
+      </div>
+      <noscript>
+        <div class="note">
+          <strong>This page needs JavaScript to pass your invite on.</strong> If your browser has it
+          turned off, turn it on, then open the link from your text again.
+        </div>
+      </noscript>
+
+      <h2>What this is</h2>
+      <p>
+        A friendly pool tournament, played on your phone. You and your opponent play your match
+        whenever suits you both, on a scoreboard called rack-clock, and everybody can see the
+        bracket as it fills in. Nobody has to be there at the same moment.
+      </p>
+
+      <h2>What happens next</h2>
+      <ol class="steps">
+        <li>Tap <strong>Open my invite</strong>. It opens the tournament app.</li>
+        <li>Tap <strong>Join</strong>. You're in. No password, no code.</li>
+        <li>
+          Add the page to your Home Screen so your phone keeps remembering you. On an iPhone: Share,
+          then Add to Home Screen.
+        </li>
+      </ol>
+      <p>
+        The link is just for you and works once. If you lose it or get a new phone, ask your
+        director for another. Want the whole picture first? <a href="../">Start here</a>, or see
+        <a href="../player/">what a player does</a>.
+      </p>
+    </main>
+    <footer>
+      <p>
+        <a href="../">Guide home</a> · <a href="../../">Open the clock</a> ·
+        <a href="../under-the-hood/">Under the hood</a>
+      </p>
+      <p>Made by Dan with Claude Code. Free, no ads, no tracking.</p>
+    </footer>
+  </body>
+</html>
