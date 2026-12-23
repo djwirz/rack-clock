@@ -1,6 +1,6 @@
 # ADR-0009: A small hand-written service worker for offline use, and what checks the page
 
-- Status: accepted
+- Status: accepted; the content-security policy is relaxed for match mode by ADR 0010
 - Date: 2026-12-22
 
 ## Context

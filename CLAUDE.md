@@ -3,7 +3,7 @@
 A phone-on-the-rail scoreboard for 8-ball, laid out like a chess clock: one half per player, a queue strip along the bottom, tonight's racks and head-to-head, an optional shot-clock ring. A static web app; no backend; each session lives on the phone that started it. Use they/them for Dan. "rack-clock" is a working name; Dan may rename it.
 
 ## Status
-Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests), 3 (scripted demo media) 4 (move a session in a link) 5 (menu settings, shot clock, beep, keep awake), 6 (portrait layout) and 7 (installable, offline, end-to-end tests, in review) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. Next is slice 8 (case study and polish, from real evenings). Read `docs/spec.md` first (slice plan in §9, decisions in §10).
+Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests), 3 (scripted demo media) 4 (move a session in a link) 5 (menu settings, shot clock, beep, keep awake), 6 (portrait layout) and 7 (installable, offline, end-to-end tests, in review) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. Next, by Dan's decision on 2026-12-23, is tournaments (spec §12, ADR 0010): a match mode here, and a separate tournament system in other repos. Slices 8 (case study) and 9 (parts-bin) move after it. Read `docs/spec.md` first (slice plan in §9, decisions in §10).
 
 **Checks:** `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm size`, `pnpm e2e`. The rules live in `src/core/reduce.ts`; change a rule by adding a failing test first.
 
@@ -22,11 +22,11 @@ Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests), 3 (s
 ## Architecture rules
 - `src/core/` is pure TypeScript: no DOM, no `Date.now()`, no `localStorage`, no randomness. Time and ids come in as arguments. Its tsconfig leaves out the DOM types so a slip fails the typecheck (ADR 0004).
 - `src/ui/` renders core state and sends events to the core. No game rules in the UI.
-- No backend, no accounts, no analytics, no network calls at run time (ADR 0002). A session moves between phones inside a link's # part, which is never sent anywhere (ADR 0007).
+- Casual mode: no backend, no accounts, no analytics, no network calls at run time (ADR 0002). Match mode may report to the tournament backend, optional and behind sign-in (ADR 0010); the clock knows about matches, never about tournaments or brackets. A session moves between phones inside a link's # part, which is never sent anywhere (ADR 0007).
 - Names go through one rule, `cleanName` in `src/core/names.ts` (20 visible characters, never splitting an emoji; no hidden characters). Don't trim or slice a name anywhere else.
 
 ## Constraints
-- Never employer code, data or names beyond what's public. Synthetic data only; the app holds only initials typed on the phone.
+- Never employer code, data or names beyond what's public. Synthetic data only; the clock holds only initials typed on the phone. Phone numbers belong to the tournament system, never this repo, its logs, URLs or tests (use fake numbers).
 - Free tiers first; nothing here should cost money (ADR 0005).
 - Secrets never in the repo, logs or PR text. There should be none.
 - Target depth: deployed, tests and CI, ADRs, observability (what that means with no server: spec §8).
