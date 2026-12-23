@@ -30,9 +30,11 @@ function serviceWorker(): Plugin {
         .map((f) => relative(outDir, f))
         .filter((f) => f !== 'sw.js')
         .sort();
+      // The guide is for sharing, not for playing: clock users never download it (ADR 0012).
+      const cached = built.filter((f) => !f.startsWith('guide/'));
       const hash = createHash('sha256');
       for (const f of built) hash.update(f).update(readFileSync(join(outDir, f)));
-      const list = ['./', ...built.filter((f) => f !== 'index.html')];
+      const list = ['./', ...cached.filter((f) => f !== 'index.html')];
       const template = readFileSync(resolve(import.meta.dirname, 'sw/sw.template.js'), 'utf8');
       writeFileSync(
         join(outDir, 'sw.js'),

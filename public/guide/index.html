@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#0c1310" />
+    <meta
+      name="description"
+      content="A friendly guide to the rack-clock pool scoreboard and the tournaments that go with it."
+    />
+    <title>rack-clock guide: pool nights, kept honest</title>
+    <link rel="stylesheet" href="./guide.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="./">rack-clock guide</a>
+      <a href="./player/">Playing</a>
+      <a href="./director/">Running one</a>
+    </header>
+    <main>
+      <h1>Pool nights, kept honest.</h1>
+      <p class="lead">
+        rack-clock is a scoreboard for 8-ball that lives on your phone. Prop it on the rail, and it
+        keeps the score, the line for the table, and who has won what tonight. Soon it will also
+        play our tournaments.
+      </p>
+
+      <figure>
+        <img
+          src="img/standard-game.gif"
+          width="844"
+          height="390"
+          alt="A short film of the clock in use: names go in, a game is played, a winner is picked, and the next person in line steps up."
+        />
+        <figcaption>A game on the clock, from signing up to the next person in line.</figcaption>
+      </figure>
+
+      <div class="cards">
+        <a class="card primary" href="../"
+          ><strong>Play tonight</strong><span>Open the clock. No sign-in.</span></a
+        >
+        <a class="card" href="player/"
+          ><strong>I'm in a tournament</strong><span>What you do, step by step.</span></a
+        >
+        <a class="card" href="director/"
+          ><strong>I'm running one</strong><span>How to set it up and fix things.</span></a
+        >
+      </div>
+
+      <h2>The clock</h2>
+      <p>
+        One half of the screen for each player, a strip along the bottom for who is next, and
+        tonight's racks in the middle. When a game ends you tap who won, and the clock sorts out the
+        line.
+      </p>
+      <ul>
+        <li>
+          <strong>Just your phone.</strong> No account, no sign-in. Nothing leaves your phone.
+        </li>
+        <li>
+          <strong>Works with no signal.</strong> Pool halls are bad for that, and it doesn't care.
+        </li>
+        <li>
+          <strong>Put it on your Home Screen.</strong> On an iPhone: Share, then Add to Home Screen.
+          It opens like any other app.
+        </li>
+      </ul>
+      <figure>
+        <img
+          src="img/playing.png"
+          width="844"
+          height="390"
+          alt="The clock mid-game: a player's ball on each side, the game clock in the middle, and the line along the bottom."
+        />
+        <figcaption>Mid-game. Each player's ball, the clock, and who is next.</figcaption>
+      </figure>
+      <figure class="tall">
+        <img
+          src="img/portrait-playing.png"
+          width="390"
+          height="844"
+          alt="The same game with the phone held upright: the two balls side by side, the clock and a Finish game button under them."
+        />
+        <figcaption>Held upright works too.</figcaption>
+      </figure>
+
+      <h2>Matches</h2>
+      <p>
+        A tournament match is two people playing a "race to" some number, which means the first to
+        win that many racks takes it. Match mode is the clock set up for that, and it already works:
+        open the menu, choose <strong>Quick match</strong>, type two names and how many racks, and
+        tap the winner of each rack. When someone gets there, the result shows as waiting for the
+        other player to agree.
+      </p>
+      <figure>
+        <img
+          src="img/match-playing.png"
+          width="844"
+          height="390"
+          alt="A match in play, race to 3: DJW has 2 racks, RK has 1, and each side has a button to give that player the rack."
+        />
+        <figcaption>A race to 3 in play, 2 to 1.</figcaption>
+      </figure>
+      <figure>
+        <img
+          src="img/match-provisional.png"
+          width="844"
+          height="390"
+          alt="A finished match: DJW wins 3 to 1, marked provisional until the other player confirms."
+        />
+        <figcaption>Someone got there. The score waits for the other player to agree.</figcaption>
+      </figure>
+      <p>
+        For now a match stays on your phone. Soon it will be sent to the tournament app as it is
+        played.
+      </p>
+
+      <h2>The tournament app <span class="soon">coming</span></h2>
+      <p>
+        This is where the bracket lives. You sign in with your phone number (it texts you a code),
+        see who you play and when, and everybody can see every score as it comes in. Directors can
+        also switch to a Director view to run things and fix anything that went wrong.
+      </p>
+      <p>
+        Formats planned: single elimination, round robin, double elimination, and groups that lead
+        into a bracket. A "second chance" format comes later.
+      </p>
+
+      <div class="note">
+        <strong>Where things stand.</strong> The clock and match mode work today. The tournament app
+        is being built; the tournament app's address,
+        <a href="https://rack-tournaments.pages.dev/">rack-tournaments.pages.dev</a>, is only a
+        placeholder for now. Texts about your matches and buy-ins are later, and both are optional.
+        Buy-ins would only be a list of who has paid. The app never holds money.
+      </div>
+
+      <h2>Curious how it's put together?</h2>
+      <p>
+        There's a picture of the pieces, with links, on the
+        <a href="under-the-hood/">under the hood</a> page. You never need it to play.
+      </p>
+    </main>
+    <footer>
+      <p>
+        <a href="./">Guide home</a> · <a href="./../">Open the clock</a> ·
+        <a href="./under-the-hood/">Under the hood</a>
+      </p>
+      <p>Made by Dan with Claude Code. Free, no ads, no tracking.</p>
+    </footer>
+  </body>
+</html>

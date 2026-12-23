@@ -12,6 +12,8 @@ A phone in landscape, laid out like a chess clock, with a winner-stays-on queue,
 
 </div>
 
+> **New here, or sharing this with friends?** Start with the [friendly guide](https://djwirz.github.io/rack-clock/guide/): what the clock is, how tournaments will work, and what to do as a player or a director.
+
 > **Status:** the playable prototype is live at <https://djwirz.github.io/rack-clock/>: the table, the line, break and suit, finish game with Up, Circle and Left, undo, a winner who leaves, tonight's records and a game clock, all saved on the phone. It also installs to the Home Screen and opens with no signal (Share, then Add to Home Screen on an iPhone). The pictures below are made by a script from the real app ([how](docs/adr/0006-demo-media-generated-by-script.md)).
 
 ![A standard game: sign-up, break, play, finish game, next in line, a circled player returning, the menu](docs/media/standard-game.gif)
@@ -115,7 +117,7 @@ Prototype first, then move the reusable parts into parts-bin.
 
 - [Spec](docs/spec.md): the rules in detail, phone realities, slice plan and open questions
 - [Artifact spec](docs/artifact-spec.md)
-- [Decisions](docs/adr/): ADRs 0001 to 0011
+- [Decisions](docs/adr/): ADRs 0001 to 0012
 
 Built with [Claude Code](https://claude.com/claude-code), in the open: each PR says how AI was used and what it got wrong.
 

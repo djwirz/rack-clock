@@ -1,0 +1,26 @@
+# ADR-0012: A plain-words guide for friends, as static pages at /guide/
+
+- Status: accepted
+- Date: 2026-12-23
+
+## Context
+Most of the friends who will use the tournaments are not coders, and the README put some of them off. They need a soft introduction, a page for players, a page for directors, and the technical map for anyone who asks. The URL will be handed to people, so where it lives is worth writing down. The clock's root (`/rack-clock/`) is the installed app's start page and its offline scope (ADR 0009).
+
+## Options considered
+1. **A separate path in this site, `/rack-clock/guide/`, as plain static pages.** The clock is untouched; no new tool.
+2. **The guide at the site root, the clock moved to a sub-path.** One friendly link, but it changes the scope of every installed Home Screen icon and saved link.
+3. **In the tournament app** (`rack-tournaments`). The right home for "how to run a tournament" later, but that app is a placeholder, and this repo cannot ship it.
+
+## Decision
+Option 1, chosen with Dan on 2026-12-23.
+- Static HTML and one CSS file in `public/guide/`, no scripts, a tight content-security policy of its own. Pictures are the generated media (ADR 0006), halved in size by `pnpm guide:media`.
+- The service worker does not keep the guide and lets its requests go to the network, so clock users never download it and the clock's page can never stand in for a guide page. The guide needs a connection; that is fine for a page you share.
+- `pnpm size` counts the guide apart, with its own limit, and the clock's limits are unchanged.
+- The guide says "coming" for everything not built, and is updated as match mode and the tournament app land. When the tournament app is real, the director and player pages may move there and this guide link to them; that is a cheap change.
+
+## Why
+It is the smallest change that gives friends a gentle front door without risking the clock that has to work at a table with no signal.
+
+## Consequences
+- The guide's addresses (`/guide/`, `/guide/player/`, `/guide/director/`, `/guide/under-the-hood/`) are shared, so they should keep working; if the page moves, leave a short page behind that points to the new one.
+- The guide's words are another thing to keep true as match mode and the tournament app change.

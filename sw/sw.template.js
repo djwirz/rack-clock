@@ -36,6 +36,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   // Only our own files; anything else goes straight to the network.
   if (url.origin !== self.location.origin || !url.href.startsWith(scope)) return;
+  // The guide is plain pages that are never kept (ADR 0012); the clock's page must not stand in for them.
+  if (url.href.startsWith(scope + 'guide/')) return;
   const isPage =
     request.mode === 'navigate' || url.href === scope || url.pathname.endsWith('/index.html');
   event.respondWith(isPage ? page(event) : asset(request));
