@@ -1,6 +1,6 @@
 # ADR-0002: A static web app with no backend; each session lives in the phone's localStorage
 
-- Status: accepted; the "no shareable links" consequence is amended by ADR 0007 (a session may move once, inside a link)
+- Status: accepted; the "no shareable links" consequence is amended by ADR 0007 (a session may move once, inside a link); superseded in part by ADR 0010 (a match mode may talk to a tournament backend; casual mode is unchanged)
 - Date: 2026-12-22
 
 ## Context

@@ -31,7 +31,7 @@ Open the site on a phone, prop it on the rail, and play.
 | **Move to another phone** | Lost and don't want to leave your phone on the rail? A QR code or a link carries the session to another phone. No server: it travels inside the link. |
 | **Shot clock** | Off by default. When on, a plain ring around the active player's ball; tap your ball to start it. Optional 10-second beep. |
 
-Everything stays on the phone. No accounts, no server, nothing carries over; tonight's records are tonight's. Anyone can open the site and start their own session. 8-ball only.
+In casual use everything stays on the phone. No accounts, no server, nothing carries over; tonight's records are tonight's. (Tournaments will add an optional match mode that reports to a separate system.) Anyone can open the site and start their own session. 8-ball only.
 
 ## A look around
 
@@ -96,9 +96,10 @@ Prototype first, then move the reusable parts into parts-bin.
 | 4 | Move a session to another phone (link and QR) | done |
 | 5 | Menu and clocks: shot-clock ring, beep, keep awake | done |
 | 6 | Portrait layout | done |
-| 7 | Installable, offline, checked | built, in review |
-| 8 | Case study and polish | |
-| 9 | Factor reusable pieces out into parts-bin | |
+| 7 | Installable, offline, checked | done |
+| T | Tournaments: a match mode here, a separate tournament system ([spec §12](docs/spec.md), [ADR 0010](docs/adr/0010-match-mode-and-the-tournament-backend.md)) | next |
+| 8 | Case study and polish | after T |
+| 9 | Factor reusable pieces out into parts-bin | after T |
 
 ## Read more
 

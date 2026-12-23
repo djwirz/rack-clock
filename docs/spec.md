@@ -33,13 +33,14 @@ It is for real use at a real table, so it has to be readable from across the tab
 
 **Menu.** Shot clock: off by default; a settable time (about two minutes). Shot clock on: a plain ring around the active player's ball, no extensions; a player taps their ball to start their ring. 10-second beep: off by default. Keep screen awake: on. New session.
 
-**Scope limits.** Tonight's records only. 8-ball only. No pocketed-ball tracking; the suit is only chosen once per game, to colour the balls. No accounts.
+**Scope limits.** Tonight's records only. 8-ball only. No pocketed-ball tracking; the suit is only chosen once per game, to colour the balls. No accounts. (Casual mode only: tournaments add an optional match mode, §12.)
 
 ## 3. Non-goals
 
-- Anything that needs a server: live sync between phones, accounts (ADR 0002). Moving a session once, inside a link, is in scope (ADR 0007).
+- In casual mode, anything that needs a server: live sync between phones, accounts (ADR 0002). Moving a session once, inside a link, is in scope (ADR 0007). Match mode may report to a tournament backend, optional and behind sign-in (ADR 0010, §12).
 - Records that carry over between sessions.
-- Other games; shot-clock extensions; league or tournament features.
+- Other games (9-ball comes later, as a setting of the match, not now); shot-clock extensions; handicaps; chip tournaments and Calcutta auctions.
+- Running tournaments inside this app. Tournaments are a separate system (§12); the clock only plays a match and reports it.
 - Python (§4 says why).
 
 ## 4. Stack, and why not Python
@@ -140,12 +141,15 @@ Mockups were drawn in the shaping chat and are not in the repo; slice 1 turns th
 5. **Menu and clocks.** *(Built: device settings apart from the session, ADR 0008; the ring is session state.)* Settings, shot-clock ring, 10-second beep, keep awake, New session, build id. Audio unlock and wake-lock fallbacks. Media refreshed.
 6. **Portrait layout.** *(Built: the layout chosen with Dan is balls side by side, the line as a wrapping list.)* Dan: adding names will often happen with the phone upright, so portrait gets its own design instead of the three columns squeezed (spec §6): the same screen stacked, balls above and below or side by side with the clock between, the queue strip and the sheets sized for a thumb. Landscape stays the on-the-rail layout. Plan it with Dan first; it replaces the "turn your phone" idea.
 7. **Installable, offline, checked.** *(Built, ADR 0009; no Lighthouse, axe and a size budget instead.)* Manifest and service worker (update-safe), accessibility pass, end-to-end test on a phone viewport (it can share the media script), page-quality check in CI, size budget.
-8. **Case study and polish.** What was built, how AI was used, what went wrong, what Dan changed after using it. Fixes from real evenings.
-9. **Factor out into parts-bin.** Dan's stated goal after the prototype. Because the core is separate (ADR 0004) and the UI is web components (ADR 0003), this is moving pieces, not rewriting. Candidates: the *ball* (solid or stripe, initials), the *queue chip strip* with the circled marker, the *ring* (a countdown ring, which parts-bin's countdown piece may already cover), the *bottom sheet*, and a dark-green theme. Each goes through parts-bin's own brief, prototype, adopted funnel as PRs in that repo, then a PR here swaps the local pieces for the released package. Likely needs a parts-bin ADR for the theme. The pure core stays in this repo.
+8. **Case study and polish.** *(Moved after tournaments, 2026-12-23: Dan's new priority is §12.)* What was built, how AI was used, what went wrong, what Dan changed after using it. Fixes from real evenings.
+9. **Factor out into parts-bin.** *(Moved after tournaments, 2026-12-23.)* Dan's stated goal after the prototype. Because the core is separate (ADR 0004) and the UI is web components (ADR 0003), this is moving pieces, not rewriting. Candidates: the *ball* (solid or stripe, initials), the *queue chip strip* with the circled marker, the *ring* (a countdown ring, which parts-bin's countdown piece may already cover), the *bottom sheet*, and a dark-green theme. Each goes through parts-bin's own brief, prototype, adopted funnel as PRs in that repo, then a PR here swaps the local pieces for the released package. Likely needs a parts-bin ADR for the theme. The pure core stays in this repo.
 
 Slice 1 stays small by keeping to what an evening needs; the order of 2 to 8 can change after Dan has used the prototype. Cut order if time runs short: 8, then the offline part of 7, then 3. Never cut: the core's tests, saved-state validation, the deploy.
 
 ## 10. Decisions and open questions
+
+### Decided with Dan (2026-12-23): tournaments
+The detail is in §12 and ADR 0010; the shape is: async tournaments for a friend group, played on the clock, kept in a separate system. Singles 8-ball first, 9-ball later; no handicaps; standard formats only; the director can fix anything; per-rack reporting; phone-number login; optional buy-ins, default none; texts later; separate repositories; the tournament app on a free separate address; Supabase free plus a keep-alive, Pro later if needed.
 
 ### Decided with Dan (2026-12-22)
 - **Move a session to another phone:** in a link and a QR code, no server. Sharing makes a copy; the first phone offers "Clear this phone" afterwards rather than clearing itself (ADR 0007).
@@ -177,4 +181,23 @@ Everything else raised so far is decided above.
 Noted so it isn't lost; nothing here is designed or built, and none of it comes before slice 9 (parts-bin), and the first item below comes after it.
 
 - **Rounds and shot-clock stats.** With the shot clock running, the app knows when each turn starts and ends. That would let it count rounds (each player's turn) in a game and derive stats from them: shots per game, average and longest turn, time per rack, how often the ring ran out. It needs a data model for turns, which does not exist yet; the shot clock itself is slice 5.
-- **A server, and a session for the venue.** Dan's idea: a small server so a session can belong to a place (a venue like the joynt, say) instead of to one phone, and a QR code at the table gets everyone on. That would allow live sync and watching a game, and it reverses ADR 0002, so it needs a new ADR first: where it runs (free tier, ADR 0005), who may join, what is stored and for how long, and what happens when the network drops at the table. Moving a session in a link (ADR 0007) is the no-server step before it. Dan: after the components move into parts-bin (slice 9).
+- **A server, and a session for the venue.** Dan's idea: a small server so a session can belong to a place (a venue like the joynt, say) instead of to one phone, and a QR code at the table gets everyone on. That would allow live sync and watching a game, and it reverses ADR 0002, so it needs a new ADR first: where it runs (free tier, ADR 0005), who may join, what is stored and for how long, and what happens when the network drops at the table. Moving a session in a link (ADR 0007) is the no-server step before it. Dan: after the components move into parts-bin (slice 9). *(2026-12-23: tournaments (§12, ADR 0010) now come first and bring a backend; a venue session could build on it later.)*
+
+## 12. Tournaments and match mode (planned, ADR 0010)
+
+Dan's new priority (2026-12-23), ahead of slices 8 and 9. The clock gains a **match mode**; the tournament system is built in separate repositories. Nothing here is built yet.
+
+**What the clock does.** Casual mode is unchanged. Match mode is a two-player series: two names, a race length ("race to N": first to N racks, the same as best of 2N-1), an optional break rule (alternate, winner breaks, loser breaks, or none; the clock shows who breaks only when a rule is set), no winner-stays queue. It first works with no backend, from a link or typed in. Signed in, it sends each rack as it finishes, with a local outbox for a bad signal. The other player confirms the final score, or the director does.
+
+**Boundaries (four repositories, dependencies one way).**
+- `rack-clock` (this repo): the clock; depends only on `pool-match`; never knows about tournaments.
+- `pool-match`: the match contract (rack events, series state, race-to, break order, confirmation states), pure TypeScript, a versioned npm package.
+- `bracket-engine`: the formats engine (generate, resolve, standings, overrides, diff), game-agnostic and pure, a versioned npm package.
+- `rack-tournaments`: the tournament app and its backend; depends on both packages.
+
+**Product, as decided.** Everyone can see everything; only directors edit. Login by phone number and a texted code, US numbers first, with caps and a lockout after a few wrong codes. A person is a Player; a person the owner has granted can switch to Director mode; a tournament's creator directs it and can add co-directors. Phone numbers are shown to others in a shared tournament unless the person hides theirs; directors always see them. The director can fix anything and is never blocked: results are facts, the bracket is derived from them plus director overrides, and every edit is logged and visible. Formats in order: single elimination, round robin, double elimination, round robin into a bracket, second chance. Buy-ins are optional, default none, and only a ledger of who paid; the app never holds money. Text notifications are a later per-person setting (US carrier registration needed). Hosting: the tournament app on a free separate address (it needs its own origin), the database on Supabase's free plan with a keep-alive, moving to Pro if it must.
+
+**Order.** The match contract, the bracket engine and the backend foundation can be built in parallel in their own repos; then match mode in the clock, the tournament app, and the clock's sync. What a friend can first try: single elimination, race to N, report and confirm, director edits, the clock in match mode.
+
+**Open, with defaults.** US numbers only; numbers visible within a shared tournament unless hidden; alternate break as the suggested default (the BCA rule; the WPA default is winner breaks, and a tournament may choose); guests can watch by link.
+
