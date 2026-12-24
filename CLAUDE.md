@@ -9,7 +9,7 @@ Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests), 3 (s
 
 ## Unattended and cloud sessions
 Fleet: yes
-- Setup (fresh Ubuntu 24.04, no Docker Desktop, no local-only data): `corepack enable && pnpm install --frozen-lockfile` (pnpm 12.23.0 comes from `packageManager`); for `pnpm e2e` also `pnpm exec playwright install --with-deps chromium`. Tool versions: Node 22 (`.nvmrc`; `engines` >=22.18), pnpm 12.23.0, TypeScript 6.0.3, Playwright 1.66.0.
+- Setup (fresh Ubuntu 24.04, no Docker Desktop, no local-only data): `corepack enable && pnpm install --frozen-lockfile` (pnpm 12.23.0 comes from `packageManager`); for `pnpm e2e` also `pnpm exec playwright install --with-deps chromium`. Tool versions: Node 22 (`.nvmrc`; `engines` >=22.18), pnpm 12.23.0, TypeScript 6.0.3, Playwright 1.66.1.
 - Checks: lint+format `pnpm lint && pnpm format:check`; types `pnpm typecheck`; tests `pnpm test`; the whole gate the way CI runs it `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm size && pnpm e2e` (CI also runs `pnpm media` and gitleaks). Needs Docker or a browser: Playwright Chromium for `pnpm e2e` and `pnpm media` (CI uses the pinned Playwright image); the rest needs neither.
 - Work comes from an issue labelled `slice:approved`. Read it, do only that, nothing nearby. If it is not approved, or its "done when" is unclear, stop and comment.
 - Branch `claude/<issue>-<short-name>`. One PR per slice using `.github/pull_request_template.md`, body contains `Closes #<issue>`. Never push to `main`, never merge, never enable auto-merge, never touch deploy or release workflows, rulesets, Dependabot config, secrets, or other repos.

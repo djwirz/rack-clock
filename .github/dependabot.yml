@@ -15,3 +15,8 @@ updates:
     groups:
       npm:
         patterns: ['*']
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet ("does not support TS 7.0" fails
+      # lint). Remove this when a typescript-eslint release lists TypeScript 7 as supported.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
