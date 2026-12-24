@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded PR runs only; never a run on main.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -101,3 +102,35 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Findings show in the job log; commenting would need pull-requests: write.
           GITLEAKS_ENABLE_COMMENTS: 'false'
+
+  # The one check the ruleset requires. Fails if any other job failed or was cancelled
+  # (skipped is fine). On a green run of a `claude/` branch it pings Dan once per head commit.
+  ci-required:
+    name: CI required
+    if: always()
+    needs: [check, media, e2e, gitleaks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Fail if any needed job failed or was cancelled
+        run: |
+          echo "needed results: ${NEEDS}"
+          if echo "${NEEDS}" | grep -E -q '"result": "(failure|cancelled)"'; then exit 1; fi
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+      - name: Ready ping
+        if: success() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'claude/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          sha7="${SHA:0:7}"
+          if gh pr view "$PR" --json comments --jq '.comments[].body' | grep -q "ready: green on ${sha7}"; then exit 0; fi
+          files="$(gh pr view "$PR" --json files --jq '.files | length')"
+          issue="$(gh pr view "$PR" --json body --jq '.body' | grep -o -i -E 'closes #[0-9]+' | head -1 | grep -o '[0-9]*' || true)"
+          gh pr comment "$PR" --body "@djwirz ready: green on ${sha7}, ${files} files, slice #${issue:-none}"
