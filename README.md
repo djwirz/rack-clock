@@ -133,18 +133,3 @@ Built so far: the playable table and rules, undo, scripted demo media, moving a 
 Built with [Claude Code](https://claude.com/claude-code), in the open: each PR says how AI was used and what it got wrong.
 
 [MIT license](LICENSE)
-
-## Run it
-
-Needs Node 22 and pnpm.
-
-```bash
-pnpm install
-pnpm dev        # http://localhost:5173/rack-clock/
-pnpm test      # the pure core and the saved-state loader
-pnpm media     # replays a standard game and rewrites docs/media
-pnpm e2e       # plays evenings in the built app on phone screens: offline, update, move, axe, fit
-pnpm size      # the size budget, after a build
-pnpm icons     # redraws the app icons in public/
-pnpm lint && pnpm typecheck && pnpm build
-```
