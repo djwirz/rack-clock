@@ -39,15 +39,15 @@ body:
     id: depends
     attributes:
       label: Depends on
-      description: Issue numbers, if any.
-      placeholder: '#12'
+      description: Issue numbers only (#12, or owner/repo#12), or the word none. No prose.
+      placeholder: none
     validations:
-      required: false
+      required: true
   - type: textarea
     id: needs
     attributes:
       label: Needs from Dan
-      description: Or "nothing".
+      description: 'Exactly the word "nothing" if the slice can run unattended. Anything else marks it needs:dan and the runner will skip it.'
     validations:
       required: true
   - type: textarea
