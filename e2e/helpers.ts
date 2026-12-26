@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 export async function addName(page: Page, name: string): Promise<void> {
@@ -8,6 +9,26 @@ export async function addName(page: Page, name: string): Promise<void> {
 
 export const sheetButton = (page: Page, name: string) =>
   page.locator('rc-sheet').getByRole('button', { name, exact: true });
+
+/** Copy the move link from the menu. The page's context needs the clipboard permissions. */
+export async function copyMoveLink(page: Page): Promise<string> {
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('button', { name: 'Move session to another phone' }).click();
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  return page.evaluate(() => navigator.clipboard.readText());
+}
+
+/** Fill in the quick match sheet, up to the choice of who breaks first (alternate breaks). */
+export async function startMatch(page: Page, a: string, b: string, raceTo: number): Promise<void> {
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await sheetButton(page, 'Quick match').click();
+  await page.getByRole('textbox', { name: 'First player' }).fill(a);
+  await page.getByRole('textbox', { name: 'Second player' }).fill(b);
+  // The race starts at 5; step it down to the one asked for.
+  for (let n = 5; n > raceTo; n--) await page.getByRole('button', { name: 'Shorter race' }).click();
+  await page.getByRole('button', { name: 'Alternate' }).click();
+}
 
 /** A page that fails the test if the app logs an error (a blocked script or style shows up here). */
 export function watchErrors(page: Page): string[] {
