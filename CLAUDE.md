@@ -3,7 +3,7 @@
 A phone-on-the-rail scoreboard for 8-ball, laid out like a chess clock: one half per player, a queue strip along the bottom, tonight's racks and head-to-head, an optional shot-clock ring. A static web app; no backend; each session lives on the phone that started it. Use they/them for Dan. "rack-clock" is a working name; Dan may rename it.
 
 ## Status
-Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests), 3 (scripted demo media) 4 (move a session in a link) 5 (menu settings, shot clock, beep, keep awake), 6 (portrait layout) and 7 (installable, offline, end-to-end tests) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. By Dan's decision on 2026-12-23, tournaments come next (spec §12, ADR 0010): slice T1, the match mode here with no backend (ADR 0011), is built; the tournament system lives in other repos. Slices 8 (case study) and 9 (parts-bin) move after it. Read `docs/spec.md` first (slice plan in §9, decisions in §10).
+Slices 1 (the playable prototype), 2 (undo, winner leaves, property tests), 3 (scripted demo media) 4 (move a session in a link) 5 (menu settings, shot clock, beep, keep awake), 6 (portrait layout) and 7 (installable, offline, end-to-end tests) are built: Vite, TypeScript and Lit; the pure core in `src/core/` (tests beside it), saved state in `src/store/`, the table in `src/ui/`. CI is `.github/workflows/ci.yml`; merging to `main` deploys to Pages. By Dan's decision on 2026-12-26 (ADR 0013), slice 9 (parts-bin) goes first, reversing the 2026-12-23 order for that slice only: the UI moves into `@djwirzz/components`, one piece per PR, and the tournament work in this repo waits behind it. Slice T1, the match mode here with no backend (ADR 0011), is built; the tournament system lives in other repos and carries on there. Slice 8 (case study) stays after both. Read `docs/spec.md` first (slice plan in §9, decisions in §10).
 
 **Checks:** `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm size`, `pnpm e2e`. The rules live in `src/core/reduce.ts`; change a rule by adding a failing test first.
 
@@ -27,17 +27,18 @@ Runner: PRs from the night-shift runner use branches `night/<issue>-<name>`, car
 - Every decision that would be expensive to reverse gets an ADR in `docs/adr/` (format: ADR 0001). Don't decide quietly in code. ADRs are `Accepted` in the PR that adds them; supersede, never rewrite.
 - When the spec and the code disagree, stop and ask; update the spec in the same PR if the decision changes.
 - Ask before settling a shape: the open questions in `docs/spec.md` §10 are Dan's to answer, not yours to guess. Never settle a game-rule question (queue, circle, finish) by analogy to another app; ask.
-- Prototype first, factor out later: build the playable version quickly, then move reusable pieces into `~/projects/parts-bin` as its own briefs and PRs (slice 9). Keep that move cheap now.
+- Prototype first, factor out later: build the playable version quickly, then move reusable pieces into `~/projects/parts-bin` as its own briefs and PRs. That move is slice 9 and is under way: the UI uses `@djwirzz/components`, the pure core stays here.
 - Built with Claude Code in the open. Every PR has a "How AI was used" section, for the case study: what Claude did and anything it got wrong that Dan caught. Mistakes go under "What went wrong" in the case study without blaming the AI.
 
-- Priority is a fast, playable prototype first. Don't build offline support, polish or parts-bin extraction ahead of the slice that owns it.
+- Priority is a fast, playable prototype first. Don't build offline support or polish ahead of the slice that owns it; slice 9 owns the parts-bin move.
 - The README shows the app with generated GIFs and screenshots (ADR 0006). When a PR changes how the app looks, regenerate the media (`pnpm media`; it plays a standard game in `scripts/media.ts` and writes `docs/media`) and commit it.
 
 ## Architecture rules
 - `src/core/` is pure TypeScript: no DOM, no `Date.now()`, no `localStorage`, no randomness. Time and ids come in as arguments. Its tsconfig leaves out the DOM types so a slip fails the typecheck (ADR 0004).
 - `src/ui/` renders core state and sends events to the core. No game rules in the UI.
 - Casual mode: no backend, no accounts, no analytics, no network calls at run time (ADR 0002). Match mode may report to the tournament backend, optional and behind sign-in (ADR 0010); the clock knows about matches, never about tournaments or brackets. A session moves between phones inside a link's # part, which is never sent anywhere (ADR 0007).
-- Names go through one rule, `cleanName` in `src/core/names.ts` (20 visible characters, never splitting an emoji; no hidden characters). Don't trim or slice a name anywhere else.
+- `src/ui/` uses `@djwirzz/components` and `@djwirzz/tokens` (exact-pinned, bumped in reviewed PRs) for generic pieces. Components take plain props and know nothing of games, matches or tournaments; the core's view-model maps state to props (ADR 0004, 0013). The size budget changes only in a PR that says why.
+- Names go through one rule, `cleanName` in `src/core/names.ts` (20 visible characters, never splitting an emoji; no hidden characters). Don't trim or slice a name anywhere else, and never put `maxlength` on a name field.
 
 ## Constraints
 - Never employer code, data or names beyond what's public. Synthetic data only; the clock holds only initials typed on the phone. Phone numbers belong to the tournament system, never this repo, its logs, URLs or tests (use fake numbers).
@@ -45,4 +46,4 @@ Runner: PRs from the night-shift runner use branches `night/<issue>-<name>`, car
 - Secrets never in the repo, logs or PR text. There should be none.
 - Target depth: deployed, tests and CI, ADRs, observability (what that means with no server: spec §8).
 - Numbers in docs: honest estimates in words, never false precision.
-- Write only inside this repo. Never edit `~/projects/ai-era-job-kit` or `~/projects/documents`.
+- Write only inside this repo (parts-bin work happens in sessions whose home is that repo; a session here never edits parts-bin). Never edit `~/projects/ai-era-job-kit` or `~/projects/documents`.
