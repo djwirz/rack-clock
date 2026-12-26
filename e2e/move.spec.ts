@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addName, watchErrors } from './helpers.ts';
+import { addName, copyMoveLink, watchErrors } from './helpers.ts';
 
 test('a session moves to another phone in a link, and a bad link is refused', async ({
   browser,
@@ -10,11 +10,7 @@ test('a session moves to another phone in a link, and a bad link is refused', as
   for (const n of ['DJW', 'RK', 'AV']) await addName(one, n);
   await one.getByRole('button', { name: 'DJW has solids' }).click();
 
-  await one.getByRole('button', { name: 'Menu' }).click();
-  await one.getByRole('button', { name: 'Move session to another phone' }).click();
-  await one.getByRole('button', { name: 'Copy link' }).click();
-  await expect(one.getByRole('button', { name: 'Copied' })).toBeVisible();
-  const link = await one.evaluate(() => navigator.clipboard.readText());
+  const link = await copyMoveLink(one);
   expect(link).toContain('#s=');
   await a.close();
 

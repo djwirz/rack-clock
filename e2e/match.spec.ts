@@ -1,23 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { addName, overflow, sheetButton, watchErrors } from './helpers.ts';
+import { addName, overflow, sheetButton, startMatch, watchErrors } from './helpers.ts';
 
 async function serious(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
     .map((v) => `${v.id}: ${v.help}`);
-}
-
-async function startMatch(page: Page, a: string, b: string, raceTo: number): Promise<void> {
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  await sheetButton(page, 'Quick match').click();
-  await page.getByRole('textbox', { name: 'First player' }).fill(a);
-  await page.getByRole('textbox', { name: 'Second player' }).fill(b);
-  // The race starts at 5; step it down to the one asked for.
-  for (let n = 5; n > raceTo; n--) await page.getByRole('button', { name: 'Shorter race' }).click();
-  await page.getByRole('button', { name: 'Alternate' }).click();
 }
 
 test('a quick match: score racks, undo, finish provisional, keep across a reload', async ({
