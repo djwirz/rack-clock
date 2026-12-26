@@ -3,7 +3,8 @@ import type { TemplateResult } from 'lit';
 import { formatElapsed } from '../core/clock.ts';
 import { MAX_SHOT_SECONDS, MIN_SHOT_SECONDS, SHOT_STEP_SECONDS } from '../store/settings.ts';
 import type { Settings } from '../store/settings.ts';
-import { buttons } from './styles.ts';
+import '@djwirzz/components/button';
+import '@djwirzz/components/switch';
 
 export type MenuAction =
   'undo' | 'swap' | 'move' | 'new' | 'beep-test' | 'close' | 'match-new' | 'match-list';
@@ -43,7 +44,6 @@ export class RcMenu extends LitElement {
   }
 
   static override styles = [
-    buttons,
     css`
       :host {
         display: block;
@@ -64,22 +64,6 @@ export class RcMenu extends LitElement {
         gap: 8px;
         min-width: 0;
       }
-      .check {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-height: 44px;
-        font-size: 18px;
-      }
-      .check input {
-        width: 26px;
-        height: 26px;
-        accent-color: var(--green-500);
-        flex: none;
-      }
-      .check[aria-disabled='true'] {
-        opacity: 0.5;
-      }
       .step {
         display: flex;
         align-items: center;
@@ -88,17 +72,34 @@ export class RcMenu extends LitElement {
         padding-left: 38px;
         font-size: 18px;
       }
-      .step .btn {
+      .step button {
+        font: inherit;
+        color: var(--text);
+        border: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
         min-height: 44px;
         min-width: 56px;
         padding: 0;
+        border-radius: 14px;
+        background: var(--green-800);
+        font-weight: 700;
         font-size: 24px;
+      }
+      .step button:focus-visible {
+        outline: 3px solid var(--green-300);
+        outline-offset: 2px;
       }
       .step output {
         font-weight: 800;
         font-size: 22px;
         min-width: 3.2em;
         text-align: center;
+      }
+      /* pb-button has no full-width option yet; the menu stacks them as full-width rows. */
+      .col pb-button::part(button) {
+        width: 100%;
       }
       .note {
         color: var(--dim);
@@ -148,41 +149,41 @@ export class RcMenu extends LitElement {
     on: boolean,
     onChange: (on: boolean) => void,
     disabled = false,
+    note?: string,
   ): TemplateResult {
-    return html`<label class="check" aria-disabled=${String(disabled)}>
-      <input
-        type="checkbox"
-        role="switch"
-        .checked=${on}
-        ?disabled=${disabled}
-        @change=${(e: Event) => {
-          onChange((e.target as HTMLInputElement).checked);
-        }}
-      />
-      ${label}
-    </label>`;
+    return html`<pb-switch
+      .checked=${on}
+      ?disabled=${disabled}
+      @change=${(e: CustomEvent<{ checked: boolean }>) => {
+        onChange(e.detail.checked);
+      }}
+      >${label}${note === undefined ? nothing : html`<span slot="description">${note}</span>`}</pb-switch
+    >`;
+  }
+
+  #btn(
+    label: string,
+    onClick: () => void,
+    variant: 'primary' | 'secondary' | 'quiet' = 'secondary',
+    disabled = false,
+  ): TemplateResult {
+    return html`<pb-button variant=${variant} ?disabled=${disabled} @click=${onClick}
+      >${label}</pb-button
+    >`;
   }
 
   override render(): TemplateResult {
     if (this.confirm === 'new') {
       return html`<div class="col">
         <p class="note">This clears tonight's games and the line. It can't be undone.</p>
-        <button
-          class="btn primary"
-          @click=${() => {
+        ${this.#btn(
+          'Yes, start a new session',
+          () => {
             this.#act('new');
-          }}
-        >
-          Yes, start a new session
-        </button>
-        <button
-          class="btn quiet"
-          @click=${() => {
-            this.confirm = null;
-          }}
-        >
-          Keep this session
-        </button>
+          },
+          'primary',
+        )}
+        ${this.#btn('Keep this session', () => (this.confirm = null), 'quiet')}
       </div>`;
     }
     if (this.confirm === 'undo' && this.undoGame !== null) {
@@ -191,22 +192,14 @@ export class RcMenu extends LitElement {
           Put the table back as it was before game ${String(this.undoGame)} finished? The result is
           taken out of tonight's record.
         </p>
-        <button
-          class="btn primary"
-          @click=${() => {
+        ${this.#btn(
+          'Yes, undo it',
+          () => {
             this.#act('undo');
-          }}
-        >
-          Yes, undo it
-        </button>
-        <button
-          class="btn quiet"
-          @click=${() => {
-            this.confirm = null;
-          }}
-        >
-          Keep it
-        </button>
+          },
+          'primary',
+        )}
+        ${this.#btn('Keep it', () => (this.confirm = null), 'quiet')}
       </div>`;
     }
     const s = this.settings;
@@ -219,7 +212,6 @@ export class RcMenu extends LitElement {
             s.shotClock
               ? html`<div class="step">
                   <button
-                    class="btn"
                     aria-label="Shorter"
                     ?disabled=${s.shotSeconds <= MIN_SHOT_SECONDS}
                     @click=${() => {
@@ -232,7 +224,6 @@ export class RcMenu extends LitElement {
                     >${formatElapsed(s.shotSeconds * 1000)}</output
                   >
                   <button
-                    class="btn"
                     aria-label="Longer"
                     ?disabled=${s.shotSeconds >= MAX_SHOT_SECONDS}
                     @click=${() => {
@@ -255,79 +246,43 @@ export class RcMenu extends LitElement {
               this.#change({ keepAwake: on });
             },
             !this.wakeSupported,
+            this.wakeSupported ? undefined : 'Not available in this browser.',
           )}
-          ${this.wakeSupported ? nothing : html`<p class="note">Not available in this browser.</p>`}
         </div>
         <div class="col">
           ${
             this.canSwap
-              ? html`<button
-                  class="btn"
-                  @click=${() => {
-                    this.#act('swap');
-                  }}
-                >
-                  Swap suits
-                </button>`
+              ? this.#btn('Swap suits', () => {
+                  this.#act('swap');
+                })
               : nothing
           }
-          <button
-            class="btn"
-            ?disabled=${this.undoGame === null}
-            @click=${() => {
-              this.confirm = 'undo';
-            }}
-          >
-            Undo last game
-          </button>
+          ${this.#btn('Undo last game', () => (this.confirm = 'undo'), 'secondary', this.undoGame === null)}
           ${
             this.canMove
-              ? html`<button
-                  class="btn"
-                  @click=${() => {
-                    this.#act('move');
-                  }}
-                >
-                  Move session to another phone
-                </button>`
+              ? this.#btn('Move session to another phone', () => {
+                  this.#act('move');
+                })
               : nothing
           }
-          <button
-            class="btn"
-            @click=${() => {
-              this.#act('match-new');
-            }}
-          >
-            Quick match
-          </button>
+          ${this.#btn('Quick match', () => {
+            this.#act('match-new');
+          })}
           ${
             this.matchCount > 0
-              ? html`<button
-                  class="btn"
-                  @click=${() => {
-                    this.#act('match-list');
-                  }}
-                >
-                  Matches (${String(this.matchCount)})
-                </button>`
+              ? this.#btn(`Matches (${String(this.matchCount)})`, () => {
+                  this.#act('match-list');
+                })
               : nothing
           }
-          <button
-            class="btn"
-            @click=${() => {
-              this.confirm = 'new';
-            }}
-          >
-            New session
-          </button>
-          <button
-            class="btn quiet"
-            @click=${() => {
+          ${this.#btn('New session', () => (this.confirm = 'new'))}
+          ${this.#btn(
+            'Close',
+            () => {
               this.#act('close');
-            }}
-          >
-            Close
-          </button>
+            },
+            'quiet',
+          )}
         </div>
       </div>
       ${installed() ? nothing : html`<p class="install">For full screen and offline use, add this page to your Home Screen (Share, then Add to Home Screen). The Home Screen copy keeps its own session; use Move session to carry one across.</p>`}
