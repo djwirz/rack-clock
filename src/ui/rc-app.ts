@@ -31,7 +31,7 @@ import './rc-match-setup.ts';
 import './rc-menu.ts';
 import './rc-queue.ts';
 import './rc-share.ts';
-import './rc-sheet.ts';
+import '@djwirzz/components/sheet';
 import type { Suit } from './rc-ball.ts';
 import { beep, unlockAudio } from './audio.ts';
 import type { MatchStart } from './rc-match-setup.ts';
@@ -470,14 +470,14 @@ export class RcApp extends LitElement {
     const close = () => {
       this.sheet = null;
     };
-    return html`<rc-sheet heading="Quick match" top @sheet-close=${close}>
+    return html`<pb-sheet open hide-close placement="top" label="Quick match" @pb-close=${close}>
       <rc-match-setup
         @match-start=${(e: CustomEvent<MatchStart>) => {
           this.#startMatch(e.detail);
         }}
         @sheet-close=${close}
       ></rc-match-setup>
-    </rc-sheet>`;
+    </pb-sheet>`;
   }
 
   #matchListSheet(): TemplateResult | typeof nothing {
@@ -485,7 +485,13 @@ export class RcApp extends LitElement {
     const close = () => {
       this.sheet = null;
     };
-    return html`<rc-sheet heading="Matches on this phone" @sheet-close=${close}>
+    return html`<pb-sheet
+      open
+      hide-close
+      placement="orientation"
+      label="Matches on this phone"
+      @pb-close=${close}
+    >
       <div class="col">
         ${this.saved.map((m) => {
           const s = matchState(m);
@@ -503,7 +509,7 @@ export class RcApp extends LitElement {
         })}
         <button class="btn quiet" @click=${close}>Close</button>
       </div>
-    </rc-sheet>`;
+    </pb-sheet>`;
   }
 
   #matchView(m: MatchSession): TemplateResult {
@@ -561,7 +567,13 @@ export class RcApp extends LitElement {
     const close = () => {
       this.sheet = null;
     };
-    return html`<rc-sheet heading="Move session to another phone" @sheet-close=${close}>
+    return html`<pb-sheet
+      open
+      hide-close
+      placement="orientation"
+      label="Move session to another phone"
+      @pb-close=${close}
+    >
       <rc-share
         .link=${this.sheet.link}
         .failed=${this.sheet.failed}
@@ -572,7 +584,7 @@ export class RcApp extends LitElement {
           close();
         }}
       ></rc-share>
-    </rc-sheet>`;
+    </pb-sheet>`;
   }
 
   #importSheet(): TemplateResult | typeof nothing {
@@ -583,10 +595,16 @@ export class RcApp extends LitElement {
     };
     const c = sheet.state;
     if (c === null) {
-      return html`<rc-sheet heading="Session link" @sheet-close=${close}>
+      return html`<pb-sheet
+        open
+        hide-close
+        placement="orientation"
+        label="Session link"
+        @pb-close=${close}
+      >
         <p class="note">That link didn’t work. This phone’s session is untouched.</p>
         <div class="col"><button class="btn primary" @click=${close}>OK</button></div>
-      </rc-sheet>`;
+      </pb-sheet>`;
     }
     const name = (id: PlayerId | null) => c.players.find((p) => p.id === id)?.name;
     const table = [name(c.left), name(c.right)].filter((n) => n !== undefined);
@@ -595,7 +613,13 @@ export class RcApp extends LitElement {
         ? `Sign-up: ${String(c.players.length)} ${c.players.length === 1 ? 'name' : 'names'}`
         : `Game ${String(c.number)}${table.length === 2 ? `: ${table.join(' vs ')}` : ''}, ${String(c.queue.length)} in line, ${String(c.results.length)} ${c.results.length === 1 ? 'game' : 'games'} played`;
     const hasOwn = this.state.players.length > 0;
-    return html`<rc-sheet heading="Open this session here?" @sheet-close=${close}>
+    return html`<pb-sheet
+      open
+      hide-close
+      placement="orientation"
+      label="Open this session here?"
+      @pb-close=${close}
+    >
       <p class="summary">${summary}</p>
       ${
         hasOwn
@@ -618,7 +642,7 @@ export class RcApp extends LitElement {
         </button>
         <button class="btn quiet" @click=${close}>Keep this phone’s session</button>
       </div>
-    </rc-sheet>`;
+    </pb-sheet>`;
   }
 
   #player(id: PlayerId | null): Player | undefined {
@@ -732,9 +756,12 @@ export class RcApp extends LitElement {
       const l = this.#player(s.left);
       const r = this.#player(s.right);
       if (l === undefined || r === undefined) return nothing;
-      return html`<rc-sheet
-        heading="Who won?"
-        @sheet-close=${() => {
+      return html`<pb-sheet
+        open
+        hide-close
+        placement="orientation"
+        label="Who won?"
+        @pb-close=${() => {
           this.#dispatch({ type: 'finishCancel' });
         }}
       >
@@ -793,7 +820,7 @@ export class RcApp extends LitElement {
             Cancel
           </button>
         </div>
-      </rc-sheet>`;
+      </pb-sheet>`;
     }
     if (s.phase === 'choosingNext') {
       const asked = this.#player(s.asking);
@@ -801,7 +828,15 @@ export class RcApp extends LitElement {
       const choose = (choice: Choice) => () => {
         this.#dispatch({ type: 'decide', playerId: asked.id, choice });
       };
-      return html`<rc-sheet heading="Next in line" .dismissable=${false}>
+      return html`<pb-sheet
+        open
+        hide-close
+        placement="orientation"
+        label="Next in line"
+        @pb-close=${(e: Event) => {
+          e.preventDefault();
+        }}
+      >
         <div class="col">
           <div class="asked">${asked.name}</div>
           <div class="choices">
@@ -813,7 +848,7 @@ export class RcApp extends LitElement {
             Up plays now. Circle keeps their place and the next person plays. Left is off the list.
           </p>
         </div>
-      </rc-sheet>`;
+      </pb-sheet>`;
     }
     return nothing;
   }
@@ -825,9 +860,12 @@ export class RcApp extends LitElement {
     const close = () => {
       this.sheet = null;
     };
-    return html`<rc-sheet
-      heading=${p === undefined ? 'Add a name' : 'Edit name'}
-      top
+    return html`<pb-sheet
+      open
+      hide-close
+      placement="top"
+      label=${p === undefined ? 'Add a name' : 'Edit name'}
+      @pb-close=${close}
       @sheet-close=${close}
     >
       <rc-name-sheet
@@ -852,7 +890,7 @@ export class RcApp extends LitElement {
           close();
         }}
       ></rc-name-sheet>
-    </rc-sheet>`;
+    </pb-sheet>`;
   }
 
   #menuSheet(): TemplateResult | typeof nothing {
@@ -860,7 +898,7 @@ export class RcApp extends LitElement {
     const close = () => {
       this.sheet = null;
     };
-    return html`<rc-sheet heading="Menu" @sheet-close=${close}>
+    return html`<pb-sheet open hide-close placement="orientation" label="Menu" @pb-close=${close}>
       <rc-menu
         .settings=${this.settings}
         .wakeSupported=${wakeSupported()}
@@ -876,7 +914,7 @@ export class RcApp extends LitElement {
           this.#menuAction(e.detail);
         }}
       ></rc-menu>
-    </rc-sheet>`;
+    </pb-sheet>`;
   }
 
   override render(): TemplateResult {

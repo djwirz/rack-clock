@@ -8,7 +8,7 @@ export async function addName(page: Page, name: string): Promise<void> {
 }
 
 export const sheetButton = (page: Page, name: string) =>
-  page.locator('rc-sheet').getByRole('button', { name, exact: true });
+  page.locator('pb-sheet').getByRole('button', { name, exact: true });
 
 /** Copy the move link from the menu. The page's context needs the clipboard permissions. */
 export async function copyMoveLink(page: Page): Promise<string> {
