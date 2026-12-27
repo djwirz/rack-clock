@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@djwirzz/components':
-        specifier: 0.14.0
-        version: 0.14.0(@djwirzz/tokens@0.5.0)
+        specifier: 0.16.0
+        version: 0.16.0(@djwirzz/tokens@0.5.0)
       '@djwirzz/pool-match':
         specifier: 0.1.1
         version: 0.1.1
@@ -264,8 +264,8 @@ packages:
   '@cacheable/utils@2.5.2':
     resolution: {integrity: sha512-tg+/fHidqcD3cDa1n3CzrGjCVL9UzxP4UORvMgNtR1qSa3k95v8qkD3JfigHJwkoyec3ewI4pDlSIvWbs709pQ==}
 
-  '@djwirzz/components@0.14.0':
-    resolution: {integrity: sha512-W0A61Zj4jVQ/IB1hIGnyI6mKrbnWqKykuWWj23e2noe5ANmDCrpeFtJEHJzRFhzl98TCFZ2Al5hLGdBxsyD5uw==}
+  '@djwirzz/components@0.16.0':
+    resolution: {integrity: sha512-bODRK73LguBO223oEfMX0UoJhDGNO2ATGuv0VnEhejlgXhQMa4lUHoNM0gfFHtSTKrJhd0xcgTWv2fZRKSR/uA==}
     peerDependencies:
       '@djwirzz/tokens': ^0.5.0
 
@@ -1155,7 +1155,7 @@ snapshots:
       hashery: 3.0.6
       keyv: 5.6.0
 
-  '@djwirzz/components@0.14.0(@djwirzz/tokens@0.5.0)':
+  '@djwirzz/components@0.16.0(@djwirzz/tokens@0.5.0)':
     dependencies:
       '@djwirzz/tokens': 0.5.0
       lit: 3.3.3

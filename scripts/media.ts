@@ -70,7 +70,7 @@ async function addName(page: Page, name: string): Promise<void> {
 }
 
 const sheet = (page: Page, label: string) =>
-  page.locator('rc-sheet').getByRole('button', { name: label, exact: true });
+  page.locator('pb-sheet').getByRole('button', { name: label, exact: true });
 
 /** Let the faked clock run, so the game clock and its ticks move on. */
 async function minutes(page: Page, m: number, s = 0): Promise<void> {

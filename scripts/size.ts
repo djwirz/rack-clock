@@ -9,7 +9,8 @@ import { gzipSync } from 'node:zlib';
 const dist = resolve(import.meta.dirname, '..', 'dist');
 
 // Measured when the budget was set: scripts about 23 KB, whole site about 153 KB (gzip; most of the rest is the app icons).
-const BUDGET = { scripts: 32 * 1024, site: 200 * 1024 } as const;
+// Slice 9, adoption 2: scripts raised 32 to 34 KB. pb-sheet (about 4.4 KB gzip) replaced rc-sheet (net +1.7 KB, 32.7 KB measured); the rest is headroom until later adoptions delete rc-ball, rc-queue and the old styles.
+const BUDGET = { scripts: 34 * 1024, site: 200 * 1024 } as const;
 // The guide (ADR 0012) is counted apart, and is never in the offline copy. Measured when the budget was set:
 // about 400 KB gzip, mostly the demo GIF and a few screenshots; the limit is that plus about a third.
 const GUIDE_BUDGET = 540 * 1024;

@@ -3,7 +3,7 @@ import type { TemplateResult } from 'lit';
 import { breaker, canUndo, matchState } from '../core/match.ts';
 import type { MatchSession } from '../core/match.ts';
 import './rc-ball.ts';
-import './rc-sheet.ts';
+import '@djwirzz/components/sheet';
 import { buttons } from './styles.ts';
 
 type Panel = 'menu' | 'first' | 'end' | null;
@@ -225,7 +225,13 @@ export class RcMatch extends LitElement {
       this.panel = null;
     };
     if (this.panel === 'menu') {
-      return html`<rc-sheet heading="Match menu" @sheet-close=${close}>
+      return html`<pb-sheet
+        open
+        hide-close
+        placement="orientation"
+        label="Match menu"
+        @pb-close=${close}
+      >
         <div class="col">
           <button
             class="btn"
@@ -268,10 +274,16 @@ export class RcMatch extends LitElement {
           </button>
           <button class="btn quiet" @click=${close}>Close</button>
         </div>
-      </rc-sheet>`;
+      </pb-sheet>`;
     }
     if (this.panel === 'first') {
-      return html`<rc-sheet heading="Who breaks first?" @sheet-close=${close}>
+      return html`<pb-sheet
+        open
+        hide-close
+        placement="orientation"
+        label="Who breaks first?"
+        @pb-close=${close}
+      >
         <div class="col">
           <div class="names">
             ${m.setup.players.map(
@@ -293,10 +305,16 @@ export class RcMatch extends LitElement {
           </p>
           <button class="btn quiet" @click=${close}>Cancel</button>
         </div>
-      </rc-sheet>`;
+      </pb-sheet>`;
     }
     if (this.panel === 'end') {
-      return html`<rc-sheet heading="End this match?" @sheet-close=${close}>
+      return html`<pb-sheet
+        open
+        hide-close
+        placement="orientation"
+        label="End this match?"
+        @pb-close=${close}
+      >
         <div class="col">
           <p class="note">
             The match and its racks are deleted from this phone. It can't be undone.
@@ -312,7 +330,7 @@ export class RcMatch extends LitElement {
           </button>
           <button class="btn quiet" @click=${close}>Keep it</button>
         </div>
-      </rc-sheet>`;
+      </pb-sheet>`;
     }
     return nothing;
   }

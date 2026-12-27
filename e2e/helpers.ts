@@ -8,7 +8,7 @@ export async function addName(page: Page, name: string): Promise<void> {
 }
 
 export const sheetButton = (page: Page, name: string) =>
-  page.locator('rc-sheet').getByRole('button', { name, exact: true });
+  page.locator('pb-sheet').getByRole('button', { name, exact: true });
 
 /** Copy the move link from the menu. The page's context needs the clipboard permissions. */
 export async function copyMoveLink(page: Page): Promise<string> {
@@ -46,4 +46,20 @@ export async function overflow(page: Page): Promise<{ w: number; h: number }> {
     w: document.documentElement.scrollWidth - innerWidth,
     h: document.documentElement.scrollHeight - innerHeight,
   }));
+}
+
+/**
+ * Waits for every running animation, inside shadow roots too, to finish. A sheet fades or slides in
+ * for a moment; a colour check taken meanwhile sees the text half blended into the backdrop.
+ */
+export async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const running: Animation[] = [];
+    const walk = (root: Document | ShadowRoot): void => {
+      running.push(...root.getAnimations());
+      for (const el of root.querySelectorAll('*')) if (el.shadowRoot) walk(el.shadowRoot);
+    };
+    walk(document);
+    await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
+  });
 }
