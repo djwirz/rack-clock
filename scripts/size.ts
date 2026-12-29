@@ -11,7 +11,8 @@ const dist = resolve(import.meta.dirname, '..', 'dist');
 // Measured when the budget was set: scripts about 23 KB, whole site about 153 KB (gzip; most of the rest is the app icons).
 // Slice 9, adoption 2: scripts raised 32 to 34 KB. pb-sheet (about 4.4 KB gzip) replaced rc-sheet (net +1.7 KB, 32.7 KB measured); the rest is headroom until later adoptions delete rc-ball, rc-queue and the old styles.
 // Slice 9f: scripts raised 34 to 38 KB. pb-match-table (with pb-ball) and pb-choice-group replaced rc-match's table and the setup's buttons: measured 36.8 KB, up 3.9 KB from 32.9 KB; 9d (rc-ball) and 9g (cleanup) should give some back.
-const BUDGET = { scripts: 38 * 1024, site: 200 * 1024 } as const;
+// Slice 9e: scripts raised 38 to 42 KB. pb-chip, pb-chip-strip and pb-field replaced the queue's and the name sheet's local buttons and input: measured 40.2 KB, up 2.6 KB from 37.6 KB. That is the last adoption; nothing more is left to delete but rc-queue's styles, already gone.
+const BUDGET = { scripts: 42 * 1024, site: 200 * 1024 } as const;
 // The guide (ADR 0012) is counted apart, and is never in the offline copy. Measured when the budget was set:
 // about 400 KB gzip, mostly the demo GIF and a few screenshots; the limit is that plus about a third.
 // Raised 540 to 1100 KB with the guide refresh: six phone screenshots of the tournament app (about 600 KB; PNGs do not gzip), each shown only on the page that uses it.
