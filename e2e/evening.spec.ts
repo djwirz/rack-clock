@@ -63,15 +63,15 @@ test('the shot clock: a ring runs, hands over, and glows red at zero', async ({ 
 
   await page.getByRole('button', { name: 'DJW, start shot clock' }).click();
   await page.clock.runFor(10_000);
-  await expect(page.locator('rc-ball').first().locator('.ring')).toBeVisible();
+  await expect(page.locator('pb-ring')).toHaveCount(1);
 
   // The other ball takes over; the first ring is gone.
   await page.getByRole('button', { name: 'RK, start shot clock' }).click();
-  await expect(page.locator('rc-ball').first().locator('.ring')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: /^DJW: .*shot clock/ })).toHaveCount(0);
   await page.clock.runFor(31_000);
-  await expect(page.locator('rc-ball[alarm]')).toHaveCount(1);
+  await expect(page.getByRole('img', { name: 'RK: shot clock out' })).toHaveCount(1);
 
   // Finishing the game clears it.
   await page.getByRole('button', { name: 'Finish game' }).click();
-  await expect(page.locator('rc-ball[alarm]')).toHaveCount(0);
+  await expect(page.locator('pb-ring')).toHaveCount(0);
 });

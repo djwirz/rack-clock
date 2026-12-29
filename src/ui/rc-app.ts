@@ -24,7 +24,8 @@ import {
   payloadFromHash,
   sessionLink,
 } from '../transfer/codec.ts';
-import './rc-ball.ts';
+import '@djwirzz/components/ball';
+import '@djwirzz/components/ring';
 import './rc-name-sheet.ts';
 import './rc-match.ts';
 import './rc-match-setup.ts';
@@ -32,7 +33,6 @@ import './rc-menu.ts';
 import './rc-queue.ts';
 import './rc-share.ts';
 import '@djwirzz/components/sheet';
-import type { Suit } from './rc-ball.ts';
 import { beep, unlockAudio } from './audio.ts';
 import type { MatchStart } from './rc-match-setup.ts';
 import type { MenuAction } from './rc-menu.ts';
@@ -649,7 +649,7 @@ export class RcApp extends LitElement {
     return id === null ? undefined : this.state.players.find((p) => p.id === id);
   }
 
-  #suit(side: Side): Suit {
+  #suit(side: Side): 'solid' | 'stripe' | 'plain' {
     const { solids, phase } = this.state;
     if (solids === null || phase === 'waiting') return 'plain';
     return solids === side ? 'solid' : 'stripe';
@@ -681,12 +681,22 @@ export class RcApp extends LitElement {
           else this.#dispatch({ type: 'chooseSuit', solidsId: p.id });
         }}
       >
-        <rc-ball
-          .name=${p.name}
-          .suit=${this.#suit(side)}
-          .ring=${left === null ? null : left / limit}
-          ?alarm=${left === 0}
-        ></rc-ball>
+        <pb-ball .name=${p.name} .suit=${this.#suit(side)}>
+          ${
+            left === null
+              ? nothing
+              : html`<pb-ring
+                  slot="ring"
+                  .remaining=${left / limit}
+                  eased
+                  .summary=${
+                    left === 0
+                      ? `${p.name}: shot clock out`
+                      : `${p.name}: ${String(Math.ceil(left / 1000))} seconds left on the shot clock`
+                  }
+                ></pb-ring>`
+          }
+        </pb-ball>
       </button>
       <div class="racks">
         <b>${racks(this.state, p.id)}</b> ${racks(this.state, p.id) === 1 ? 'rack' : 'racks'}
