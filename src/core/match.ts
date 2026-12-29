@@ -19,6 +19,14 @@ export interface MatchSession {
   readonly firstBreaker: string;
   readonly startedAt: number;
   readonly previous: MatchSession | null;
+  /** Set when the match came in a link: where its result goes back to, and the sender's key. */
+  readonly handBack?: HandBack;
+}
+
+/** The sender's own key for the match, and the address its result goes back to (ADR 0014). */
+export interface HandBack {
+  readonly key: string;
+  readonly returnTo: string;
 }
 
 export interface NewMatch {
@@ -31,6 +39,7 @@ export interface NewMatch {
   readonly breakRule?: BreakRule;
   /** Index of the player who breaks rack 1. */
   readonly firstBreaker: 0 | 1;
+  readonly handBack?: HandBack;
 }
 
 /** A new match, or null if a name is empty, the ids repeat or the race is not 1 to 99. */
@@ -60,7 +69,23 @@ export function newMatch(input: NewMatch, now: number): MatchSession | null {
     firstBreaker: input.players[input.firstBreaker].id,
     startedAt: now,
     previous: null,
+    ...(input.handBack === undefined ? {} : { handBack: input.handBack }),
   };
+}
+
+export interface SentRack {
+  readonly id: string;
+  readonly rack: number;
+  readonly winner: string;
+}
+
+/** The racks held now, numbered from 1. The id is the rack's event id, so it never changes. */
+export function matchRacks(m: MatchSession): SentRack[] {
+  const out: SentRack[] = [];
+  for (const e of m.events) {
+    if (e.type === 'rackWon') out.push({ id: e.id, rack: e.rack, winner: e.winner });
+  }
+  return out;
 }
 
 export function matchState(m: MatchSession): MatchState {
