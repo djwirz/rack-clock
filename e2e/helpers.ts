@@ -27,7 +27,10 @@ export async function startMatch(page: Page, a: string, b: string, raceTo: numbe
   await page.getByRole('textbox', { name: 'Second player' }).fill(b);
   // The race starts at 5; step it down to the one asked for.
   for (let n = 5; n > raceTo; n--) await page.getByRole('button', { name: 'Shorter race' }).click();
-  await page.getByRole('button', { name: 'Alternate' }).click();
+  await page
+    .locator('pb-choice')
+    .filter({ hasText: /^\s*Alternate\s*$/ })
+    .click();
 }
 
 /** A page that fails the test if the app logs an error (a blocked script or style shows up here). */
