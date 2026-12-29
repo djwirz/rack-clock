@@ -13,7 +13,8 @@ const dist = resolve(import.meta.dirname, '..', 'dist');
 const BUDGET = { scripts: 34 * 1024, site: 200 * 1024 } as const;
 // The guide (ADR 0012) is counted apart, and is never in the offline copy. Measured when the budget was set:
 // about 400 KB gzip, mostly the demo GIF and a few screenshots; the limit is that plus about a third.
-const GUIDE_BUDGET = 540 * 1024;
+// Raised 540 to 1100 KB with the guide refresh: six phone screenshots of the tournament app (about 600 KB; PNGs do not gzip), each shown only on the page that uses it.
+const GUIDE_BUDGET = 1100 * 1024;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
