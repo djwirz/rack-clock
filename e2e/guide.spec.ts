@@ -8,6 +8,7 @@ const pages = [
   'guide/director/',
   'guide/under-the-hood/',
   'guide/invited/',
+  'guide/case-study/',
 ];
 
 for (const path of pages) {

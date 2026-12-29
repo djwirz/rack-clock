@@ -15,7 +15,7 @@ rack-clock is a pool scoreboard that lives on your phone, laid out like a chess 
 
 ![A standard game: sign-up, break, play, finish game, next in line, a circled player returning, the menu](docs/media/standard-game.gif)
 
-**New here, or sharing this with friends? Start with the [plain-words guide](https://djwirz.github.io/rack-clock/guide/).** Or [open the clock](https://djwirz.github.io/rack-clock/) and play.
+**New here, or sharing this with friends? Start with the [plain-words guide](https://djwirz.github.io/rack-clock/guide/).** Or [open the clock](https://djwirz.github.io/rack-clock/) and play. How it was built, what went wrong and what is not proven: the [case study](https://djwirz.github.io/rack-clock/guide/case-study/).
 
 ## Status
 
@@ -129,7 +129,7 @@ Built so far: the playable table and rules, undo, scripted demo media, moving a 
 | Next | |
 |---|---|
 | Tournaments | The tournament app and the clock's sync, in other repositories ([spec §12](docs/spec.md#12-tournaments-and-match-mode-planned-adr-0010)) |
-| After that | A case study and polish, then moving the reusable pieces into [parts-bin](https://github.com/djwirz/parts-bin) |
+| After that | Polish from real evenings (the [case study](https://djwirz.github.io/rack-clock/guide/case-study/) is written), then moving the reusable pieces into [parts-bin](https://github.com/djwirz/parts-bin) |
 
 
 ### Repo map
