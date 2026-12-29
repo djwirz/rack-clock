@@ -1,6 +1,7 @@
 import { LitElement, css, html, svg } from 'lit';
 import type { TemplateResult } from 'lit';
 import { encode } from 'uqr';
+import '@djwirzz/components/invite-link';
 import { buttons } from './styles.ts';
 
 /** Above this a QR code gets too dense to scan across a pool table; the link still works. */
@@ -11,19 +12,16 @@ export class RcShare extends LitElement {
   static override properties = {
     link: { type: String },
     failed: { type: Boolean },
-    copied: { state: true },
     confirmClear: { state: true },
   };
   declare link: string;
   declare failed: boolean;
-  declare copied: boolean;
   declare confirmClear: boolean;
 
   constructor() {
     super();
     this.link = '';
     this.failed = false;
-    this.copied = false;
     this.confirmClear = false;
   }
 
@@ -102,23 +100,6 @@ export class RcShare extends LitElement {
     </div>`;
   }
 
-  #copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(this.link);
-      this.copied = true;
-    } catch {
-      this.copied = false;
-    }
-  };
-
-  #share = async (): Promise<void> => {
-    try {
-      await navigator.share({ title: 'rack-clock session', url: this.link });
-    } catch {
-      // The person closed the share sheet; nothing to do.
-    }
-  };
-
   override render(): TemplateResult {
     if (this.failed) {
       return html`<p class="note">This session is too big to put in a link.</p>
@@ -167,12 +148,12 @@ export class RcShare extends LitElement {
           }
           It holds the names and results, so share it only with the person taking over.
         </p>
-        ${
-          typeof navigator.share === 'function'
-            ? html`<button class="btn primary" @click=${this.#share}>Share link</button>`
-            : ''
-        }
-        <button class="btn" @click=${this.#copy}>${this.copied ? 'Copied' : 'Copy link'}</button>
+        <pb-invite-link
+          .url=${this.link}
+          title="rack-clock session"
+          label="Share or copy link"
+          link-label="Link to this session"
+        ></pb-invite-link>
         <button
           class="btn quiet danger"
           @click=${() => {
