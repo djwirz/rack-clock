@@ -254,7 +254,10 @@ async function matchShots(browser: Browser): Promise<void> {
     await page.getByRole('textbox', { name: 'Second player' }).fill('RK');
     await page.getByRole('button', { name: 'Shorter race' }).click();
     await page.getByRole('button', { name: 'Shorter race' }).click();
-    await page.getByRole('button', { name: 'Alternate' }).click();
+    await page
+      .locator('pb-choice')
+      .filter({ hasText: /^\s*Alternate\s*$/ })
+      .click();
     await shoot(`${prefix}-setup`);
     await page.getByRole('button', { name: 'Start match' }).click();
     for (const w of ['DJW', 'RK', 'DJW']) {

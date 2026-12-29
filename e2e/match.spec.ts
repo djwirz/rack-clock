@@ -22,9 +22,12 @@ test('a quick match: score racks, undo, finish provisional, keep across a reload
   for (const n of ['AV', 'Scott']) await addName(page, n);
 
   await startMatch(page, 'DJW', 'RK', 3);
-  await expect(page.getByRole('button', { name: 'RK', exact: true })).toBeVisible();
+  await expect(page.locator('pb-choice').filter({ hasText: /^\s*RK\s*$/ })).toBeVisible();
   expect(await serious(page), 'match setup').toEqual([]);
-  await page.getByRole('button', { name: 'RK', exact: true }).click(); // RK breaks rack 1
+  await page
+    .locator('pb-choice')
+    .filter({ hasText: /^\s*RK\s*$/ })
+    .click(); // RK breaks rack 1
   await page.getByRole('button', { name: 'Start match' }).click();
 
   await expect(page.getByText('Race to 3')).toBeVisible();
@@ -33,15 +36,14 @@ test('a quick match: score racks, undo, finish provisional, keep across a reload
 
   // DJW wins rack 1: alternate, so DJW breaks rack 2.
   await page.getByRole('button', { name: 'DJW won the rack' }).click();
-  await expect(page.getByLabel("DJW's racks")).toHaveText('1');
+  await expect(page.getByRole('group', { name: /^DJW, 1 racks?$/ })).toBeVisible();
   await expect(page.getByText('DJW breaks', { exact: true })).toBeVisible();
 
   // A wrong tap is undone.
   await page.getByRole('button', { name: 'RK won the rack' }).click();
-  await expect(page.getByLabel("RK's racks")).toHaveText('1');
-  await page.getByRole('button', { name: 'Match menu' }).click();
+  await expect(page.getByRole('group', { name: /^RK, 1 racks?$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Undo last rack' }).click();
-  await expect(page.getByLabel("RK's racks")).toHaveText('0');
+  await expect(page.getByRole('group', { name: /^RK, 0 racks?$/ })).toBeVisible();
 
   // The group changes who broke first: the order flips.
   await page.getByRole('button', { name: 'Match menu' }).click();
@@ -53,7 +55,7 @@ test('a quick match: score racks, undo, finish provisional, keep across a reload
   await page.getByRole('button', { name: 'DJW won the rack' }).click();
   await page.getByRole('button', { name: 'DJW won the rack' }).click();
   await expect(page.getByText('Provisional: DJW wins 3–0')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'DJW won the rack' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'DJW won the rack' })).toHaveCount(0); // no more racks
   expect(await overflow(page)).toEqual({ w: 0, h: 0 });
 
   // A reload comes back to the match.
@@ -101,5 +103,5 @@ test('two matches can be open on one phone, one at a time', async ({ page }) => 
   await page.getByRole('button', { name: /^Matches \(2\)/ }).click();
   await page.getByRole('button', { name: /AV 1–0 RK/ }).click();
   await expect(page.getByText('Race to 2')).toBeVisible();
-  await expect(page.getByLabel("AV's racks")).toHaveText('1');
+  await expect(page.getByRole('group', { name: /^AV, 1 racks?$/ })).toBeVisible();
 });

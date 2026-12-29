@@ -3,6 +3,7 @@ import type { TemplateResult } from 'lit';
 import type { BreakRule } from '@djwirzz/pool-match';
 import { cleanName } from '../core/names.ts';
 import { MAX_RACE_TO } from '../core/match.ts';
+import '@djwirzz/components/choice-group';
 import { buttons } from './styles.ts';
 
 export interface MatchStart {
@@ -95,22 +96,6 @@ export class RcMatchSetup extends LitElement {
         font-weight: 800;
         font-variant-numeric: tabular-nums;
       }
-      .seg {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
-      }
-      .seg .btn {
-        font-size: 16px;
-        padding: 0 8px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .seg .btn[aria-pressed='true'] {
-        background: var(--green-700);
-        box-shadow: inset 0 0 0 3px var(--green-300);
-      }
       .note {
         color: var(--dim);
         font-size: 14px;
@@ -194,39 +179,32 @@ export class RcMatchSetup extends LitElement {
           +
         </button>
       </div>
-      <div class="legend" id="rule">Show who breaks</div>
-      <div class="seg" role="group" aria-labelledby="rule">
-        ${RULES.map(
-          (r) =>
-            html`<button
-              class="btn"
-              aria-pressed=${String(this.rule === r.value)}
-              @click=${() => {
-                this.rule = r.value;
-              }}
-            >
-              ${r.label}
-            </button>`,
-        )}
-      </div>
+      <pb-choice-group
+        value=${this.rule}
+        @change=${(e: CustomEvent<{ value: string }>) => {
+          this.rule = e.detail.value as BreakRule | 'off';
+        }}
+      >
+        <span slot="legend">Show who breaks</span>
+        ${RULES.map((r) => html`<pb-choice value=${r.value}>${r.label}</pb-choice>`)}
+      </pb-choice-group>
       ${
         this.rule === 'off'
           ? nothing
-          : html`<div class="legend" id="first">Who breaks the first rack</div>
-              <div class="seg" role="group" aria-labelledby="first">
+          : html`<pb-choice-group
+                value=${String(this.first)}
+                @change=${(e: CustomEvent<{ value: string }>) => {
+                  this.first = e.detail.value === '1' ? 1 : 0;
+                }}
+              >
+                <span slot="legend">Who breaks the first rack</span>
                 ${([0, 1] as const).map(
                   (i) =>
-                    html`<button
-                      class="btn"
-                      aria-pressed=${String(this.first === i)}
-                      @click=${() => {
-                        this.first = i;
-                      }}
-                    >
-                      ${(i === 0 ? na : nb) || `Player ${String(i + 1)}`}
-                    </button>`,
+                    html`<pb-choice value=${String(i)}
+                      >${(i === 0 ? na : nb) || `Player ${String(i + 1)}`}</pb-choice
+                    >`,
                 )}
-              </div>
+              </pb-choice-group>
               <p class="note">Only shown on screen, never enforced. You can change it later.</p>`
       }
       <div class="row">
