@@ -1,6 +1,8 @@
 import { LitElement, css, html } from 'lit';
 import type { TemplateResult } from 'lit';
-import { buttons } from './styles.ts';
+import '@djwirzz/components/button';
+import '@djwirzz/components/chip';
+import '@djwirzz/components/field';
 import { cleanName } from '../core/names.ts';
 
 /**
@@ -31,34 +33,16 @@ export class RcNameSheet extends LitElement {
   }
 
   static override styles = [
-    buttons,
     css`
       :host {
         color: var(--text);
         font-family: var(--font);
-      }
-      input {
-        box-sizing: border-box;
-        width: 100%;
-        font: inherit;
-        font-size: 24px;
-        font-weight: 700;
-        padding: 10px 14px;
-        border-radius: 14px;
-        border: 2px solid var(--line);
-        background: var(--bg);
-        color: var(--text);
       }
       .row {
         display: flex;
         gap: 10px;
         flex-wrap: wrap;
         margin-top: 12px;
-      }
-      .recent .btn {
-        min-height: 44px;
-        padding: 0 16px;
-        background: var(--green-500);
       }
       .hint {
         color: var(--dim);
@@ -68,9 +52,6 @@ export class RcNameSheet extends LitElement {
       .spacer {
         flex: 1;
       }
-      .danger {
-        color: #f08a7e;
-      }
     `,
   ];
 
@@ -79,7 +60,9 @@ export class RcNameSheet extends LitElement {
   }
 
   override firstUpdated(): void {
-    this.shadowRoot?.querySelector('input')?.focus();
+    void this.updateComplete.then(() => {
+      this.shadowRoot?.querySelector('pb-field')?.focus();
+    });
   }
 
   #fire(type: string, detail?: string): void {
@@ -95,72 +78,68 @@ export class RcNameSheet extends LitElement {
       ${
         this.circled
           ? html`<div class="row" style="margin: 0 0 14px">
-              <button
-                class="btn primary"
+              <pb-button
                 @click=${() => {
                   this.#fire('name-back');
                 }}
+                >${this.name} is back</pb-button
               >
-                ${this.name} is back
-              </button>
             </div>`
           : ''
       }
-      <input
-        type="text"
-        aria-label="Name"
+      <pb-field
+        label="Name"
+        label-hidden
         placeholder="Initials or a name"
         autocomplete="off"
         autocapitalize="characters"
+        enterkeyhint="done"
         .value=${this.draft}
         @input=${(e: Event) => {
-          this.draft = (e.target as HTMLInputElement).value;
+          this.draft = (e.currentTarget as HTMLElement & { value: string }).value;
         }}
         @keydown=${(e: KeyboardEvent) => {
           if (e.key === 'Enter') this.#save();
         }}
-      />
+      ></pb-field>
       ${
         !this.editing && this.recent.length > 0
           ? html`<p class="hint">Tonight</p>
               <div class="row recent" style="margin-top: 6px">
                 ${this.recent.map(
                   (r) =>
-                    html`<button
-                      class="btn"
+                    html`<pb-chip
+                      label=${r}
                       @click=${() => {
                         this.#fire('name-save', r);
                       }}
-                    >
-                      ${r}
-                    </button>`,
+                      >${r}</pb-chip
+                    >`,
                 )}
               </div>`
           : ''
       }
       <div class="row">
-        <button class="btn primary" ?disabled=${this.draft.trim() === ''} @click=${this.#save}>
-          ${this.editing ? 'Save' : 'Add'}
-        </button>
-        <button
-          class="btn quiet"
+        <pb-button ?disabled=${this.draft.trim() === ''} @click=${this.#save}
+          >${this.editing ? 'Save' : 'Add'}</pb-button
+        >
+        <pb-button
+          variant="quiet"
           @click=${() => {
             this.#fire('sheet-close');
           }}
+          >Cancel</pb-button
         >
-          Cancel
-        </button>
         <span class="spacer"></span>
         ${
           this.editing
-            ? html`<button
-                class="btn quiet danger"
+            ? html`<pb-button
+                variant="quiet"
                 @click=${() => {
                   this.#fire('name-remove');
                 }}
-              >
-                Remove
-              </button>`
+                >Remove</pb-button
+              >`
             : ''
         }
       </div>

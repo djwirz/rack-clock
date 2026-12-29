@@ -227,8 +227,7 @@ export class RcMatch extends LitElement {
         ${
           over
             ? html`<p slot="footer" class="note">
-                ${p1.name} and ${p2.name}: the other player confirms the result in the tournament
-                app, when there is one. Nothing is sent from here.
+                Provisional result. Confirm it with your opponent.
               </p>`
             : nothing
         }
