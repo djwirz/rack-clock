@@ -1,12 +1,14 @@
 import { LitElement, css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
-import { breaker, canUndo, matchState } from '../core/match.ts';
+import { breaker, canUndo, matchRacks, matchState } from '../core/match.ts';
+import { encodeResult, resultLink } from '../transfer/playnow.ts';
 import type { MatchSession } from '../core/match.ts';
 import '@djwirzz/components/match-table';
 import '@djwirzz/components/sheet';
+import './rc-result.ts';
 import { buttons } from './styles.ts';
 
-type Panel = 'menu' | 'first' | 'end' | null;
+type Panel = 'menu' | 'first' | 'end' | 'send' | null;
 
 /** The match table: one half per player, the score as the big number, no queue. */
 export class RcMatch extends LitElement {
@@ -68,6 +70,10 @@ export class RcMatch extends LitElement {
         background: var(--green-700);
         box-shadow: inset 0 0 0 3px var(--green-300);
       }
+      .sendnow {
+        min-height: 44px;
+        margin-left: 8px;
+      }
       .note {
         margin: 0;
         padding: 0 8px;
@@ -95,6 +101,18 @@ export class RcMatch extends LitElement {
         @pb-close=${close}
       >
         <div class="col">
+          ${
+            m.handBack !== undefined
+              ? html`<button
+                  class="btn"
+                  @click=${() => {
+                    this.panel = 'send';
+                  }}
+                >
+                  Send result
+                </button>`
+              : nothing
+          }
           ${
             m.setup.breakRule !== undefined && m.setup.breakRule !== 'none'
               ? html`<button
@@ -126,6 +144,23 @@ export class RcMatch extends LitElement {
           </button>
           <button class="btn quiet" @click=${close}>Close</button>
         </div>
+      </pb-sheet>`;
+    }
+    if (this.panel === 'send' && m.handBack !== undefined) {
+      const code = encodeResult(m) ?? '';
+      return html`<pb-sheet
+        open
+        hide-close
+        placement="orientation"
+        label="Send result"
+        @pb-close=${close}
+      >
+        <rc-result
+          .link=${resultLink(m.handBack, code)}
+          .code=${code}
+          .racks=${matchRacks(m).length}
+          @result-close=${close}
+        ></rc-result>
       </pb-sheet>`;
     }
     if (this.panel === 'first') {
@@ -228,6 +263,18 @@ export class RcMatch extends LitElement {
           over
             ? html`<p slot="footer" class="note">
                 Provisional result. Confirm it with your opponent.
+                ${
+                  m.handBack === undefined
+                    ? nothing
+                    : html`<button
+                        class="btn primary sendnow"
+                        @click=${() => {
+                          this.panel = 'send';
+                        }}
+                      >
+                        Send result
+                      </button>`
+                }
               </p>`
             : nothing
         }

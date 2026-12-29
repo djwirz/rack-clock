@@ -3,7 +3,7 @@
 import { parseMatchEvent, parseMatchSetup, reduceMatch } from '@djwirzz/pool-match';
 import type { MatchEvent } from '@djwirzz/pool-match';
 import { cleanName } from '../core/names.ts';
-import type { MatchSession } from '../core/match.ts';
+import type { HandBack, MatchSession } from '../core/match.ts';
 import type { KeyValueStore } from './persist.ts';
 
 export const INDEX_KEY = 'rack-clock:matches';
@@ -47,7 +47,23 @@ function parse(x: unknown, allowPrevious: boolean): MatchSession | null {
     previous = parse(x.previous, false);
     if (previous === null || previous.id !== id) return null;
   }
-  return { v: 1, id, setup: setup.value, events, firstBreaker, startedAt, previous };
+  let handBack: HandBack | undefined;
+  if (x.handBack !== undefined) {
+    const h = x.handBack;
+    if (!isObj(h) || typeof h.key !== 'string' || typeof h.returnTo !== 'string') return null;
+    if (h.key === '' || h.returnTo === '') return null;
+    handBack = { key: h.key, returnTo: h.returnTo };
+  }
+  return {
+    v: 1,
+    id,
+    setup: setup.value,
+    events,
+    firstBreaker,
+    startedAt,
+    previous,
+    ...(handBack === undefined ? {} : { handBack }),
+  };
 }
 
 function readIndex(store: KeyValueStore): string[] {

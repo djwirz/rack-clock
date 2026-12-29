@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import { beepDue, elapsedMs, formatElapsed, shotRemainingMs } from '../core/clock.ts';
 import { newMatch, matchState, scoreRack, setFirstBreaker, undoRack } from '../core/match.ts';
-import type { MatchSession } from '../core/match.ts';
+import type { MatchSession, NewMatch } from '../core/match.ts';
 import { reduce } from '../core/reduce.ts';
 import { headToHead, racks, recentNames, streak } from '../core/stats.ts';
 import type { Choice, Player, PlayerId, SessionEvent, SessionState, Side } from '../core/types.ts';
@@ -27,6 +27,8 @@ import {
 import '@djwirzz/components/ball';
 import '@djwirzz/components/ring';
 import './rc-name-sheet.ts';
+import { LOAD_MESSAGES, loadFromHash, parseLoad } from '../transfer/playnow.ts';
+import type { LoadError } from '../transfer/playnow.ts';
 import './rc-match.ts';
 import './rc-match-setup.ts';
 import './rc-menu.ts';
@@ -44,6 +46,7 @@ type Sheet =
   | { kind: 'menu' }
   | { kind: 'match-setup' }
   | { kind: 'match-list' }
+  | { kind: 'play'; match: NewMatch | null; error: LoadError | null; saved: MatchSession | null }
   | { kind: 'share'; link: string; failed: boolean }
   | { kind: 'import'; state: SessionState | null; decodedAt: number }
   | null;
@@ -465,6 +468,61 @@ export class RcApp extends LitElement {
     this.#openMatch(m);
   }
 
+  /** A match from a link (ADR 0014): ask first; carry on with a saved one, never overwrite it. */
+  #playSheet(): TemplateResult | typeof nothing {
+    const sheet = this.sheet;
+    if (sheet?.kind !== 'play') return nothing;
+    const close = () => {
+      this.sheet = null;
+    };
+    const m = sheet.match;
+    if (m === null || sheet.error !== null) {
+      return html`<pb-sheet
+        open
+        hide-close
+        placement="orientation"
+        label="Match link"
+        @pb-close=${close}
+      >
+        <p class="note">${LOAD_MESSAGES[sheet.error ?? 'bad']}</p>
+        <div class="col"><button class="btn primary" @click=${close}>OK</button></div>
+      </pb-sheet>`;
+    }
+    const [a, b] = m.players;
+    const saved = sheet.saved;
+    return html`<pb-sheet
+      open
+      hide-close
+      placement="orientation"
+      label=${saved === null ? 'Open this match?' : 'Match already on this phone'}
+      @pb-close=${close}
+    >
+      <p class="summary">${a.name} vs ${b.name}, race to ${String(m.raceTo)}</p>
+      ${
+        saved === null
+          ? html`<p class="note">It opens as a match of its own. The casual table is untouched.</p>`
+          : html`<p class="note">
+              This match is already on this phone. Carrying on where you left off.
+            </p>`
+      }
+      <div class="col">
+        <button
+          class="btn primary"
+          @click=${() => {
+            const mine = saved ?? newMatch(m, Date.now());
+            close();
+            if (mine === null) return;
+            if (saved === null) saveMatch(localStorage, mine);
+            this.#openMatch(mine);
+          }}
+        >
+          ${saved === null ? 'Start the match' : 'Carry on'}
+        </button>
+        <button class="btn quiet" @click=${close}>Not now</button>
+      </div>
+    </pb-sheet>`;
+  }
+
   #matchSetupSheet(): TemplateResult | typeof nothing {
     if (this.sheet?.kind !== 'match-setup') return nothing;
     const close = () => {
@@ -532,7 +590,7 @@ export class RcApp extends LitElement {
           this.#openMatch(null);
         }}
       ></rc-match>
-      ${this.#importSheet()}`;
+      ${this.#importSheet()} ${this.#playSheet()}`;
   }
 
   #dispatch(event: SessionEvent): void {
@@ -543,6 +601,15 @@ export class RcApp extends LitElement {
 
   /** A link to a session opens a sheet; nothing changes until the person agrees. */
   async #readLink(): Promise<void> {
+    const play = loadFromHash(location.hash);
+    if (play !== null) {
+      history.replaceState(null, '', location.pathname + location.search);
+      const r = parseLoad(play);
+      this.sheet = r.ok
+        ? { kind: 'play', match: r.match, error: null, saved: loadMatch(localStorage, r.match.id) }
+        : { kind: 'play', match: null, error: r.error, saved: null };
+      return;
+    }
     const payload = payloadFromHash(location.hash);
     if (payload === null) return;
     // Take it out of the address so a reload or a bookmark does not offer it again.
@@ -960,7 +1027,8 @@ export class RcApp extends LitElement {
         }}
       ></rc-queue>
       ${this.#finishSheet()} ${this.#nameSheet()} ${this.#menuSheet()} ${this.#shareSheet()}
-      ${this.#importSheet()} ${this.#matchSetupSheet()} ${this.#matchListSheet()}
+      ${this.#importSheet()} ${this.#playSheet()} ${this.#matchSetupSheet()}
+      ${this.#matchListSheet()}
     `;
   }
 }
