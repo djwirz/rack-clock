@@ -3,7 +3,10 @@ import type { TemplateResult } from 'lit';
 import '@djwirzz/components/chip';
 import type { Player } from '../core/types.ts';
 
-/** The bottom strip: who is next. Fires `chip-tap` (detail: id) and `chip-add`. */
+/**
+ * The bottom strip: who is next. Each chip gets its `label` so its name follows the person when Lit reuses
+ * the element (pb-chip 0.19.0 reads its name from the slot only on slotchange, which a text edit
+ * does not fire). Fires `chip-tap` (detail: id) and `chip-add`. */
 export class RcQueue extends LitElement {
   static override properties = {
     people: { attribute: false },
@@ -44,6 +47,7 @@ export class RcQueue extends LitElement {
         (p) =>
           html`<pb-chip
             look=${p.status === 'circled' ? 'circled' : 'filled'}
+            label=${p.status === 'circled' ? `${p.name}, circled` : p.name}
             @click=${() => {
               this.dispatchEvent(new CustomEvent('chip-tap', { detail: p.id }));
             }}

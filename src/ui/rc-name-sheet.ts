@@ -109,6 +109,7 @@ export class RcNameSheet extends LitElement {
                 ${this.recent.map(
                   (r) =>
                     html`<pb-chip
+                      label=${r}
                       @click=${() => {
                         this.#fire('name-save', r);
                       }}

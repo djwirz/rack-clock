@@ -13,7 +13,7 @@ async function finishGame(page: Page, winner: string): Promise<void> {
 async function expectCasualTable(page: Page): Promise<void> {
   await expect(page.getByText('Game 3').locator('visible=true')).toBeVisible();
   await expect(page.getByText('DJW breaks', { exact: true })).toBeVisible();
-  await expect(page.locator('rc-queue .chip')).toHaveText(['Scott', 'AV']);
+  await expect(page.locator('rc-queue pb-chip:not([look=add])')).toHaveText(['Scott', 'AV']);
   await expect(page.getByRole('button', { name: 'Scott, circled' })).toBeVisible();
   // Head-to-head between the two at the table, from game 1.
   await expect(page.locator('rc-app .h2h')).toHaveText(/^\s*DJW\s*1 – 0\s*RK\s*$/);
