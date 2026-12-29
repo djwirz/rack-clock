@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#0c1310" />
     <meta
       name="description"
-      content="A friendly guide to the rack-clock pool scoreboard and the tournaments that go with it."
+      content="Pool tournaments you play on your phone, whenever suits you and your opponent. A plain guide for friends: what it is, how a night goes, and what is still coming."
     />
     <title>rack-clock guide: pool nights, kept honest</title>
     <link rel="stylesheet" href="./guide.css" />
@@ -24,52 +24,23 @@
     <main>
       <h1>Pool nights, kept honest.</h1>
       <p class="lead">
-        rack-clock is a scoreboard for 8-ball that lives on your phone. Prop it on the rail, and it
-        keeps the score, the line for the table, and who has won what tonight. It also goes with our
-        tournaments: you play your match in the tournament app, and the bracket updates.
+        Friends play pool tournaments on their phones, each match whenever the two players can, and
+        everybody watches the bracket fill in. rack-clock is the scoreboard you prop on the rail,
+        and the tournament app keeps the bracket.
       </p>
 
-      <section class="where" id="where" aria-labelledby="where-h">
-        <h2 id="where-h">Where this is</h2>
-        <p>Plain and honest: some of this works now, and some is still being built.</p>
-        <h3><span class="tag now">✓ Works today</span></h3>
-        <ul>
-          <li>The clock, for a casual night and for a quick match</li>
-          <li>
-            Joining a tournament from a personal invite link, or as a guest when the organiser has
-            turned guest sign-in on
-          </li>
-          <li>A director creating and starting a tournament</li>
-          <li>The bracket, showing who plays whom, and "my next match"</li>
-          <li>
-            Playing a match in the tournament app: tap each rack, the other player agrees (or
-            disagrees), and the bracket moves on to a champion
-          </li>
-          <li>
-            Director fixes: reopen a match, add or take away a rack, confirm a score as it stands
-          </li>
-        </ul>
-        <h3><span class="tag next">◔ Next</span></h3>
-        <ul>
-          <li>The clock itself sending each rack to the tournament, so you play on the clock</li>
-          <li>
-            More director tools: swap a player, forfeits, and a record of every change anyone can
-            read
-          </li>
-        </ul>
-        <h3><span class="tag later">○ Later</span></h3>
-        <ul>
-          <li>Round robin, double elimination and groups in the app</li>
-          <li>
-            Signing in with a phone number (for now it is a link or a guest name), a second-chance
-            format, deadlines, a buy-in list, and text messages
-          </li>
-        </ul>
-        <p>
-          The aim: friends play their matches whenever suits them, on the clock, and everybody sees
-          the bracket.
-        </p>
-      </section>
+      <nav class="cards two" aria-label="Where do you want to start?">
+        <a class="card primary big-card" href="invited/"
+          ><strong>I was invited</strong><span>What happens when you open your link.</span></a
+        >
+        <a class="card primary big-card" href="director/"
+          ><strong>I run tournaments</strong><span>Set one up, and fix anything.</span></a
+        >
+      </nav>
+      <p>
+        Just want a scoreboard for tonight? <a href="../">Open the clock</a>. No sign-in. Already in
+        a tournament? <a href="player/">Here is what a player does</a>.
+      </p>
 
       <figure>
         <img
@@ -78,66 +49,116 @@
           height="390"
           alt="A short film of the clock in use: names go in, a game is played, a winner is picked, and the next person in line steps up."
         />
-        <figcaption>A game on the clock, from signing up to the next person in line.</figcaption>
+        <figcaption>The clock: from signing up to the next person in line.</figcaption>
       </figure>
 
-      <div class="cards">
-        <a class="card primary" href="../"
-          ><strong>Play tonight</strong><span>Open the clock. No sign-in.</span></a
-        >
-        <a class="card" href="player/"
-          ><strong>I'm in a tournament</strong><span>What you do, step by step.</span></a
-        >
-        <a class="card" href="director/"
-          ><strong>I'm running one</strong><span>How to set it up and fix things.</span></a
-        >
+      <h2>How a night goes</h2>
+      <ol class="steps">
+        <li>
+          <strong>You get a link.</strong> Your director sends it from their own phone. Tap it, tap
+          Join, and you are in. (If the director allows guests, you can type a name instead.)
+        </li>
+        <li>
+          <strong>You see your match.</strong> The bracket shows who plays whom, and "my next match"
+          takes you straight to yours. Agree a time with your opponent. Nobody has to be online
+          together.
+        </li>
+        <li>
+          <strong>One of you scores it.</strong> Tap who won each rack. The first to the race number
+          (say, 5) takes the match.
+        </li>
+        <li>
+          <strong>The other player agrees, or disagrees.</strong> Confirm and the bracket moves on.
+          Dispute and the director sorts it out.
+        </li>
+      </ol>
+      <div class="placeholder" role="note">
+        <strong>Screenshots to come:</strong> the bracket, my next match, scoring a rack, confirm or
+        dispute.
       </div>
 
-      <h2>The clock</h2>
-      <p>
-        One half of the screen for each player, a strip along the bottom for who is next, and
-        tonight's racks in the middle. When a game ends you tap who won, and the clock sorts out the
-        line.
-      </p>
+      <h2>Four ways to play it</h2>
       <ul>
+        <li><strong>Single elimination.</strong> Lose once and you are out. Quick.</li>
         <li>
-          <strong>Just your phone.</strong> No account, no sign-in. Nothing leaves your phone.
+          <strong>Round robin.</strong> Everyone plays everyone once. Most wins comes first, and a
+          tie that stays level is settled by a game or a coin flip the director records.
         </li>
         <li>
-          <strong>Works with no signal.</strong> Pool halls are bad for that, and it doesn't care.
+          <strong>Double elimination.</strong> You are out after losing twice. The director can
+          choose whether the final is played again if the player from the losers' side wins it.
         </li>
         <li>
-          <strong>Put it on your Home Screen.</strong> On an iPhone: Share, then Add to Home Screen.
-          It opens like any other app.
+          <strong>Groups, then a bracket.</strong> Small round robins first, then the best from each
+          go into a knockout bracket.
         </li>
       </ul>
-      <figure>
-        <img
-          src="img/playing.png"
-          width="844"
-          height="390"
-          alt="The clock mid-game: a player's ball on each side, the game clock in the middle, and the line along the bottom."
-        />
-        <figcaption>Mid-game. Each player's ball, the clock, and who is next.</figcaption>
-      </figure>
+
+      <h2>When something goes wrong</h2>
+      <p>
+        The director can fix anything: take a player out, count a forfeit, swap someone in, change
+        how long a match is, set a deadline, or take back an earlier change. Every change shows what
+        it will do to the bracket <em>before</em> it is saved, and every change is written to a log
+        (the Audit tab) that everyone in the tournament can read.
+      </p>
+
+      <h2>The buy-in list</h2>
+      <p>
+        A tournament can have a buy-in. The app only <strong>records who has paid</strong>. It never
+        takes, holds or sends money, and you pay your director however you already would. Only
+        directors see the list; you see your own status. A tournament with no buy-in shows no money
+        anywhere.
+      </p>
+
+      <h2>What we never do</h2>
+      <ul>
+        <li>No text messages yet. Your director sends your link from their own phone.</li>
+        <li>No phone numbers shown, and none needed to join.</li>
+        <li>No money moves. No ads, no tracking.</li>
+        <li>The clock keeps your game on your phone and sends nothing anywhere.</li>
+      </ul>
+
+      <section class="where" id="where" aria-labelledby="where-h">
+        <h2 id="where-h">Where this is</h2>
+        <p>
+          Plain and honest, as of 28 December 2026. This was checked against the project notes, not
+          by signing in to the live app, so treat the details as "built", not "proven live".
+        </p>
+        <h3><span class="tag now">✓ Built</span></h3>
+        <ul>
+          <li>The clock, for a casual night and for a quick match</li>
+          <li>Personal invite links, and guest names when the director allows them</li>
+          <li>All four formats, scoring in the app, confirm and dispute</li>
+          <li>Director tools with a diff first, and the Audit tab</li>
+          <li>The buy-in list (records only)</li>
+        </ul>
+        <h3><span class="tag next">◔ Coming</span></h3>
+        <ul>
+          <li>Opening the clock straight from a tournament match</li>
+          <li>Text messages (needs a paid texting account first)</li>
+          <li>A final live trial with real friends</li>
+          <li>A "second chance" format</li>
+        </ul>
+        <p>
+          Some newer pieces (the buy-in list and recorded tie-breaks) may not be switched on in the
+          live app yet. Ask your director.
+        </p>
+      </section>
+
+      <h2>Put it on your Home Screen</h2>
+      <p>
+        The clock works with no signal and saves to your phone. On an iPhone: Share, then Add to
+        Home Screen. It opens like any other app.
+      </p>
       <figure class="tall">
         <img
           src="img/portrait-playing.png"
           width="390"
           height="844"
-          alt="The same game with the phone held upright: the two balls side by side, the clock and a Finish game button under them."
+          alt="The clock held upright mid-game: two balls side by side, the game clock, and a Finish game button under them."
         />
-        <figcaption>Held upright works too.</figcaption>
+        <figcaption>The clock held upright.</figcaption>
       </figure>
-
-      <h2>Matches</h2>
-      <p>
-        A tournament match is two people playing a "race to" some number, which means the first to
-        win that many racks takes it. Match mode is the clock set up for that, and it already works:
-        open the menu, choose <strong>Quick match</strong>, type two names and how many racks, and
-        tap the winner of each rack. When someone gets there, the result shows as waiting for the
-        other player to agree.
-      </p>
       <figure>
         <img
           src="img/match-playing.png"
@@ -145,48 +166,12 @@
           height="390"
           alt="A match in play, race to 3: DJW has 2 racks, RK has 1, and each side has a button to give that player the rack."
         />
-        <figcaption>A race to 3 in play, 2 to 1.</figcaption>
+        <figcaption>Quick match on the clock: a race to 3, 2 to 1.</figcaption>
       </figure>
-      <figure>
-        <img
-          src="img/match-provisional.png"
-          width="844"
-          height="390"
-          alt="A finished match: DJW wins 3 to 1, marked provisional until the other player confirms."
-        />
-        <figcaption>Someone got there. The score waits for the other player to agree.</figcaption>
-      </figure>
-      <p>
-        On the clock, a match stays on your phone for now. For a tournament match, use the scorer in
-        the tournament app. Later the clock will send each rack to it as you play.
-      </p>
-
-      <h2>The tournament app</h2>
-      <p>
-        This is where the bracket lives. Your director sends you a personal link, you open it, and
-        you're in. If the organiser has switched guest sign-in on, you can also type a name and come
-        in as a guest. There's no phone-number sign-in yet. Everybody can see every score as it
-        comes in. Directors can switch to a Director view to run things and fix anything that went
-        wrong.
-      </p>
-      <p>
-        First format: single elimination. Round robin, double elimination, and groups that lead into
-        a bracket come after, then a "second chance" format.
-      </p>
-      <p>
-        Been sent a link? Open the <a href="invited/">invited page</a> or just use the link you were
-        sent.
-      </p>
-
-      <div class="note">
-        The tournament app lives at
-        <a href="https://rack-tournaments.pages.dev/">rack-tournaments.pages.dev</a>. Buy-ins would
-        only ever be a list of who has paid. The app never holds money.
-      </div>
 
       <h2>Curious how it's put together?</h2>
       <p>
-        There's a picture of the pieces, with links, on the
+        There is a picture of the pieces, with links to the code, on the
         <a href="under-the-hood/">under the hood</a> page. You never need it to play.
       </p>
     </main>

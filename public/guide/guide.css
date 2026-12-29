@@ -287,3 +287,20 @@ code {
   border-radius: 4px;
   padding: 0 0.3rem;
 }
+a.card.big-card {
+  padding: 1.4rem 1.2rem;
+}
+a.card.big-card strong {
+  font-size: 1.4rem;
+}
+a.card.primary:focus-visible {
+  outline: 3px solid #fff;
+}
+.placeholder {
+  border: 2px dashed #7a6320;
+  background: #3a2f12;
+  color: #f3d58a;
+  border-radius: 12px;
+  padding: 1rem;
+  margin: 1.5rem 0;
+}

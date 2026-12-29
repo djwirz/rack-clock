@@ -206,7 +206,7 @@ Dan's priority from 2026-12-23, ahead of slice 8; slice 9 goes first again from 
 
 **Built in T1 (2026-12-23).** The clock's match mode: a quick match typed in (two names through `cleanName`, race to 1 to 99, break rule optional, who breaks first), one "won the rack" button per player, a provisional result at race-to, one level of undo (it can reopen a finished match), several saved matches. Scoring, the winner and the status come only from `@djwirzz/pool-match` (`reduceMatch`, exact-pinned; ADR 0011). Who breaks, read from the rule's own words: alternate swaps each rack, winner breaks and loser breaks follow the last rack, none or no rule shows nobody; rack 1 is whoever the group picked. Not in T1: any network call, a sign-in, a link, confirmation by the other player, a clock or timers in the match view.
 
-**The guide.** Friends who are not coders get a plain-words guide, static pages at `/guide/` on the same site, with an "under the hood" map at the end (ADR 0012). The tournament pages in it say "coming" until the app exists, and are updated as it does.
+**The guide.** Friends who are not coders get a plain-words guide, static pages at `/guide/` on the same site, with an "under the hood" map at the end (ADR 0012). The front page is the door for a shared link (two buttons: invited, or running one). The tournament pages describe what the tournament app has built, marked honestly where unverified or still coming (2026-12-28 refresh).
 
 **Open, with defaults.** US numbers only; numbers visible within a shared tournament unless hidden; alternate break as the suggested default (the BCA rule; the WPA default is winner breaks, and a tournament may choose); guests can watch by link.
 
