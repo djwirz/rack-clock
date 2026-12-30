@@ -27,3 +27,6 @@ It is the smallest change that gives friends a gentle front door without risking
 
 ## Revision (2026-12-24)
 The "no scripts" line is relaxed for one page: `/guide/invited/` has a 15-line script file (`invited.js`) so an invite link's token, which sits in the page's `#` part and so is never sent to any server, can be put into a button that opens the tournament app's invite page. The page's policy allows only its own script, no network (`connect-src 'none'`) and no referrer, and an end-to-end test checks that the token appears in no request. Every other guide page stays script-free.
+
+## Revision (2026-12-29)
+The guide gains one page, `/guide/case-study/` (slice 8): how the project was built, what went wrong and what is not verified, for non-coders first, with an expandable section for engineers. It is static, has no script, uses the same policy and style, and is counted in the guide's size budget. Its address is shared like the others.

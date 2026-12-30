@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#0c1310" />
+    <meta
+      name="description"
+      content="A case study: how a pool scoreboard and a friends' tournament app were built with Claude Code, what went wrong, and what is still not proven."
+    />
+    <title>Case study: building rack-clock with Claude Code</title>
+    <link rel="stylesheet" href="../guide.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="../">rack-clock guide</a>
+      <a href="../player/">Playing</a>
+      <a href="../director/">Running one</a>
+    </header>
+    <main>
+      <h1>Case study: how this was built, and what went wrong</h1>
+      <p class="lead">
+        A pool scoreboard and a friends' tournament app, built by Dan with Claude Code, in the open.
+        This page says what was built, how the AI was used, what it got wrong, and what nobody has
+        proven yet. Every claim links to the record. Written 29 December 2026.
+      </p>
+      <p>
+        <strong>The short, honest version:</strong> the pieces work and have been tested hard by
+        machines. No real night of pool with real friends on real phones has happened yet, so
+        nothing here says it has.
+      </p>
+
+      <h2>The idea, and who it is for</h2>
+      <p>
+        Friends play pool. Two things were missing. One: a scoreboard you prop on the rail that
+        knows whose turn it is, laid out like a chess clock, that works with no signal. Two: a way
+        for a group of about thirty friends to run a tournament where each match is played whenever
+        the two players can meet, with nobody online together.
+      </p>
+      <p>
+        The scoreboard is <a href="../../">the clock</a>. The tournament app keeps the bracket. The
+        reasons are in the
+        <a href="https://github.com/djwirz/rack-clock/blob/main/docs/spec.md">spec</a> and
+        <a
+          href="https://github.com/djwirz/rack-clock/blob/main/docs/adr/0010-match-mode-and-the-tournament-backend.md"
+          >ADR 0010</a
+        >.
+      </p>
+
+      <h2>How it was built</h2>
+      <p>
+        In thin slices, one pull request each, across five repositories. Each slice started in
+        Claude Code's plan mode, so Dan saw and approved the plan before any code. Each pull request
+        carries a "How AI was used" section.
+        <a href="https://github.com/djwirz/rack-clock/pulls?q=is%3Apr+is%3Amerged">rack-clock</a>,
+        <a href="https://github.com/djwirz/rack-tournaments/pulls?q=is%3Apr+is%3Amerged"
+          >rack-tournaments</a
+        >,
+        <a href="https://github.com/djwirz/bracket-engine/pulls?q=is%3Apr+is%3Amerged"
+          >bracket-engine</a
+        >,
+        <a href="https://github.com/djwirz/pool-match/pulls?q=is%3Apr+is%3Amerged">pool-match</a>
+        and <a href="https://github.com/djwirz/parts-bin/pulls?q=is%3Apr+is%3Amerged">parts-bin</a>
+        keep those records.
+      </p>
+      <ul>
+        <li>
+          <strong>The clock</strong> (rack-clock): the scoreboard. It saves to your phone and never
+          calls a server.
+        </li>
+        <li>
+          <strong>The rules of a match</strong> (pool-match) and <strong>the formats</strong>
+          (bracket-engine): small separate packages with no screens and no database. They are the
+          same code in the browser and in tests, so there is one set of rules to get right.
+        </li>
+        <li>
+          <strong>The tournament app</strong> (rack-tournaments): sign-in, brackets, director tools.
+        </li>
+        <li>
+          <strong>Shared buttons and sheets</strong> (parts-bin): moved out of the clock so both
+          apps look the same.
+        </li>
+      </ul>
+      <p>Why split it that way:</p>
+      <ul>
+        <li>
+          <strong>Dependencies go one way.</strong> The tournament app knows the clock's rules; the
+          clock never learns about tournaments or brackets (<a
+            href="https://github.com/djwirz/rack-clock/blob/main/docs/adr/0010-match-mode-and-the-tournament-backend.md"
+            >ADR 0010</a
+          >).
+        </li>
+        <li>
+          <strong>The database stores raw facts, and the engine works out the rest.</strong> A rack
+          won, a player withdrawn, a director's override. The bracket, standings and "who is
+          overdue" are never stored, so fixing a mistake is just one more fact, with no special
+          cases (<a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0005-data-model.md"
+            >ADR 0005</a
+          >).
+        </li>
+      </ul>
+
+      <h2>Decisions that mattered, and what was turned down</h2>
+      <p>
+        Each is recorded as an ADR (a short decision note) with the options that were weighed. All
+        links are to the tournament app's repository unless they say otherwise.
+      </p>
+      <ul>
+        <li>
+          <strong>A personal link per friend, not a texted code.</strong> Texted codes need a paid
+          texting account and carrier sign-off. Instead the director sends each person their own
+          link from their own phone (<a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0007-personal-invite-links.md"
+            >ADR 0007</a
+          >,
+          <a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0008-link-sign-in.md"
+            >0008</a
+          >). Turned down: waiting for texting, and one shared link for everybody.
+        </li>
+        <li>
+          <strong>Anonymous accounts that can do nothing until a link is claimed.</strong> A link
+          turns a blank account into a named player. Alone, a blank account has no power (ADR 0007).
+          Guests who only type a name are a separate switch the owner turns on (<a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0009-guest-sign-in.md"
+            >ADR 0009</a
+          >).
+        </li>
+        <li>
+          <strong>The director can fix anything, and sees a diff before saving.</strong> Every
+          change shows, in words, what it will do to the bracket, and goes in an audit log everyone
+          can read (<a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0012-director-tools.md"
+            >ADR 0012</a
+          >).
+        </li>
+        <li>
+          <strong>No payments.</strong> A buy-in is a list of who has paid, marked by the director.
+          No money moves, no payment links (<a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0016-buy-in-ledger.md"
+            >ADR 0016</a
+          >).
+        </li>
+        <li>
+          <strong>One reporter per match, the other player confirms.</strong> Two phones reporting
+          the same match, with conflict screens, was turned down as too much machinery for a
+          friends' league (<a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0006-one-reporter-per-match.md"
+            >ADR 0006</a
+          >).
+        </li>
+        <li>
+          <strong>"Play now" is a link out and a link back, not a backend.</strong> The tournament
+          app opens the clock with both names loaded; afterwards the clock hands back the racks in
+          another link. The clock stays offline and holds no credential (<a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0019-play-now-on-the-clock.md"
+            >ADR 0019</a
+          >, and the clock's side,
+          <a
+            href="https://github.com/djwirz/rack-clock/blob/main/docs/adr/0014-play-now-link-payload.md"
+            >rack-clock ADR 0014</a
+          >). Turned down: letting the clock call the tournament database.
+        </li>
+        <li>
+          <strong>A free hosted database, not a server of our own.</strong>
+          <a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0002-scope-and-hosting.md"
+            >ADR 0002</a
+          >.
+        </li>
+      </ul>
+      <figure class="tall">
+        <img
+          src="../img/t-director-diff.png"
+          width="450"
+          height="863"
+          alt="A director's change on a phone, showing in words what the bracket will look like before it is saved."
+        />
+        <figcaption>The director's change, shown before it is saved. (Fake names.)</figcaption>
+      </figure>
+
+      <h2>How Claude Code was used</h2>
+      <ul>
+        <li>
+          <strong>Plan mode, then a pull request, per slice.</strong> Dan approved plans and made
+          the rule and look decisions. Claude wrote code, tests and documents.
+        </li>
+        <li>
+          <strong>One session per piece of work, several at once.</strong> Different sessions worked
+          in different repositories and passed hand-over notes to each other. Notes were treated as
+          information to check, not as orders.
+        </li>
+        <li>
+          <strong>Tests found real bugs.</strong> The biggest check was a "full-stack" run of the
+          whole app against a real local database, with several simulated people at once and random
+          actions. Before its fixes it failed in ten ways (<a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/testing-report-2026-12.md"
+            >the testing report</a
+          >, <a href="https://github.com/djwirz/rack-tournaments/pull/29">PR 29</a>,
+          <a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0018-integrity-rules-from-full-stack-tests.md"
+            >ADR 0018</a
+          >):
+        </li>
+      </ul>
+      <ol>
+        <li>A changed race length was ignored when scoring.</li>
+        <li>The match page ignored every director override.</li>
+        <li>Players could write results in a draft or finished tournament.</li>
+        <li>The opponent could confirm an empty match, which locked the reporter out.</li>
+        <li>A rack from another match was silently swallowed.</li>
+        <li>Settings and invitation lists had no size limits.</li>
+        <li>The guest cap could be passed by callers racing each other.</li>
+        <li>A director could take over the owner's account, by minting a sign-in link for them.</li>
+        <li>Any player could lock a match by reporting it with two other players.</li>
+        <li>A director could read phone numbers of people outside their own tournament.</li>
+      </ol>
+      <p>
+        Each fix came with a test. Other catches by tests: new director code that quietly replaced a
+        newer version of <code>add_entry</code> and dropped its profile check (<a
+          href="https://github.com/djwirz/rack-tournaments/pull/22"
+          >rack-tournaments PR 22</a
+        >); a Play now link that did nothing when a match was already on screen (<a
+          href="https://github.com/djwirz/rack-clock/pull/44"
+          >rack-clock PR 44</a
+        >); property tests that passed only because they never ran, found by deliberately breaking
+        the code and seeing nothing fail (<a href="https://github.com/djwirz/rack-clock/pull/6"
+          >rack-clock PR 6</a
+        >).
+      </p>
+
+      <h2>What went wrong, and what Dan caught or changed</h2>
+      <p>
+        Mistakes are kept in the open, without blame. Things the AI got wrong, from the pull
+        requests:
+      </p>
+      <ul>
+        <li>
+          <strong>It built the wrong thing and Dan said so twice.</strong> Dan had already offered a
+          guest switch; Claude built a link ceremony as the only door, and re-planned after the
+          second time (<a href="https://github.com/djwirz/rack-tournaments/pull/10"
+            >rack-tournaments PR 10</a
+          >).
+        </li>
+        <li>
+          <strong>A pull request merged before Dan's answers landed on it.</strong> The buy-in
+          ledger merged, and the answers about who sees whom had to follow in a second pull request
+          (<a href="https://github.com/djwirz/rack-tournaments/pull/27">PR 27</a>). An earlier
+          invite pull request merged before its follow-up (<a
+            href="https://github.com/djwirz/rack-tournaments/pull/8"
+            >PR 8</a
+          >).
+        </li>
+        <li>
+          <strong>Status claims that needed checking.</strong> A session told another that a shared
+          chip component was not released. It was; a directory listing had missed it, and the other
+          session caught it (<a href="https://github.com/djwirz/rack-clock/pull/43"
+            >rack-clock PR 43</a
+          >). A claim that the shared components had been released from three pull requests was
+          wrong too, because they had been merged into a stale branch, not <code>main</code>; it was
+          found, corrected and fixed (<a href="https://github.com/djwirz/parts-bin/pull/36"
+            >parts-bin PR 36</a
+          >).
+        </li>
+        <li>
+          <strong>A plan that guessed wrong.</strong> Claude expected a shared stepper to replace
+          the shot clock's; the test showed it could not lower the number. Dan chose to keep the old
+          one (<a href="https://github.com/djwirz/rack-clock/pull/28">rack-clock PR 28</a>).
+        </li>
+        <li>
+          <strong>Smaller slips:</strong> a README that said "not published yet" shipped inside the
+          package it described (<a href="https://github.com/djwirz/pool-match/pull/6"
+            >pool-match PR 6</a
+          >); editing from a stale <code>main</code> (<a
+            href="https://github.com/djwirz/rack-clock/pull/26"
+            >rack-clock PR 26</a
+          >); a stale rule line left after Dan decided otherwise (<a
+            href="https://github.com/djwirz/rack-clock/pull/2"
+            >rack-clock PR 2</a
+          >).
+        </li>
+      </ul>
+      <p>
+        Dan's answers changed plans too: the break rule became a rotation rule and a match became
+        its own session, not a replacement for the casual one (<a
+          href="https://github.com/djwirz/rack-clock/pull/15"
+          >rack-clock PR 15</a
+        >); Play now's questions about the first break, undo, a confirm button and mixing paths were
+        all settled by Dan (<a href="https://github.com/djwirz/rack-tournaments/pull/34">PR 34</a>).
+      </p>
+      <p>
+        One limit on this section: "what Dan changed after using it" is thin, because the first real
+        night has not happened. What is recorded is what Dan changed from reviewing and trying
+        builds.
+      </p>
+      <figure class="tall">
+        <img
+          src="../img/t-match-provisional.png"
+          width="450"
+          height="961"
+          alt="A match page: Ann against Di, race to 3, Di ahead 3 to 1 and marked provisional, with Confirm result and Dispute buttons."
+        />
+        <figcaption>One reporter, the other confirms. (Fake names.)</figcaption>
+      </figure>
+
+      <section class="where" aria-labelledby="not-h">
+        <h2 id="not-h">What is not verified</h2>
+        <ul>
+          <li>
+            <strong>No real night yet.</strong> Everything has been run by automated tests and in
+            test browsers. Nobody has run a tournament with friends on real phones at a pool table.
+          </li>
+          <li>
+            <strong>Texting was never used.</strong> The texting account is a trial and sign-in does
+            not depend on it. See <a href="../#where">Where this is</a> and
+            <a
+              href="https://github.com/djwirz/rack-tournaments/blob/main/docs/testing-report-2026-12.md"
+              >the testing report</a
+            >.
+          </li>
+          <li>
+            <strong>iPhone Safari storage is unchecked.</strong> It may clear a site's saved sign-in
+            after about a week away. The plan is to add the app to the Home Screen or keep the link;
+            it has not been checked on a real phone (<a
+              href="https://github.com/djwirz/rack-tournaments/blob/main/docs/adr/0008-link-sign-in.md"
+              >ADR 0008</a
+            >).
+          </li>
+          <li>
+            <strong>The full-stack tests are not in automatic checks,</strong> and the report lists
+            gaps it found and did not fix, such as no rate limit beyond the host's own.
+          </li>
+          <li>
+            <strong>Not tried on a real phone:</strong> the native share sheet, how the chips read
+            to a screen reader, and the shot-clock ring (<a
+              href="https://github.com/djwirz/rack-clock/pull/41"
+              >PR 41</a
+            >, <a href="https://github.com/djwirz/rack-clock/pull/43">43</a>,
+            <a href="https://github.com/djwirz/rack-clock/pull/42">42</a>).
+          </li>
+        </ul>
+      </section>
+
+      <h2>What is next</h2>
+      <ul>
+        <li>A first real night, then fixes from what actually happens.</li>
+        <li>
+          The Play now loop tried on real phones, and then switched on in the tournament app (it is
+          off until then).
+        </li>
+        <li>
+          The gaps the testing report left (<a
+            href="https://github.com/djwirz/rack-tournaments/pull/35"
+            >rack-tournaments PR 35</a
+          >, still open).
+        </li>
+        <li>A way back into your account that does not depend on texting.</li>
+      </ul>
+
+      <details>
+        <summary>For engineers</summary>
+        <h2>How it fits together</h2>
+        <ul>
+          <li>
+            <strong>Pure cores.</strong> <code>src/core/</code> in the clock has no DOM, no
+            <code>Date.now()</code>, no storage and no randomness, and its tsconfig leaves out the
+            DOM types so a slip fails the typecheck (<a
+              href="https://github.com/djwirz/rack-clock/blob/main/docs/adr/0004-pure-core-tested-at-the-core.md"
+              >ADR 0004</a
+            >). The rules live in <code>@djwirzz/pool-match</code> and
+            <code>@djwirzz/bracket-engine</code>, exact-pinned.
+          </li>
+          <li>
+            <strong>Facts in, state derived.</strong> Rack events are append-only with client-made
+            ids and idempotent on match and rack number; a correction is a void event. Overrides are
+            facts. The engine derives bracket, standings and flags, and a differential test checks
+            client and database agree (ADR 0005).
+          </li>
+          <li>
+            <strong>Every cross-repo payload carries <code>v: 1</code></strong
+            >: the session link (<a
+              href="https://github.com/djwirz/rack-clock/blob/main/docs/adr/0007-move-a-session-in-a-link-fragment.md"
+              >ADR 0007</a
+            >) and the Play now links (ADR 0014). Data travels in the URL fragment, which browsers
+            do not send to servers. Return links are accepted only for an allowlisted address.
+          </li>
+          <li>
+            <strong>UI layer.</strong> Lit, with shared pieces from
+            <code>@djwirzz/components</code>
+            (<a
+              href="https://github.com/djwirz/rack-clock/blob/main/docs/adr/0013-adopt-the-parts-bin-components.md"
+              >ADR 0013</a
+            >). The size budget in <code>scripts/size.ts</code> changes only in a pull request that
+            says why.
+          </li>
+          <li>
+            <strong>Security shape.</strong> Row-level security on every table; functions are
+            security definer with an empty search path; direct table writes are refused; the hosted
+            project is never touched by the tests.
+          </li>
+        </ul>
+        <h2>Test counts, as the report states them</h2>
+        <p>
+          On 2026-12 (<a
+            href="https://github.com/djwirz/rack-tournaments/blob/main/docs/testing-report-2026-12.md"
+            >testing report</a
+          >), after the fixes: 61 full-stack tests (20 random scenarios) on two seeds, 70
+          mock-backed browser tests, 210 unit tests and 371 database tests. These numbers were
+          written down then and will have moved; the repositories' own checks are the current
+          record.
+        </p>
+        <h2>How to read the record</h2>
+        <p>
+          Merged pull requests are the project's history. Each has "How AI was used", and some have
+          "What went wrong". Decisions are ADRs in each repository's <code>docs/adr/</code>. The
+          four-repo map is on the <a href="../under-the-hood/">under the hood</a> page.
+        </p>
+      </details>
+    </main>
+    <footer>
+      <p>
+        <a href="../">Guide home</a> · <a href="../../">Open the clock</a> ·
+        <a href="../under-the-hood/">Under the hood</a>
+      </p>
+      <p>Made by Dan with Claude Code. Free, no ads, no tracking.</p>
+    </footer>
+  </body>
+</html>
